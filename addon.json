@@ -1,0 +1,14 @@
+{
+    "title": "Opium's UI - Jujutsu Kaisen DarkRP Menu",
+    "type": "tool",
+    "tags": [
+        "roleplay",
+        "fun",
+        "scenic"
+    ],
+    "ignore": [
+        "README.md",
+        ".git/*",
+        ".gitignore"
+    ]
+}
