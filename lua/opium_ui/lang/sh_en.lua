@@ -49,7 +49,6 @@ OPIUM_UI:AddLanguage("en", {
     ["gacha_rarity_rare"]   = "Rare",
     ["gacha_rarity_epic"]   = "Epic",
     ["gacha_rarity_legend"] = "Legendary",
-    ["gacha_rarity_mythic"] = "Mythic",
 
     -- Character
     ["char_title"]          = "Character",

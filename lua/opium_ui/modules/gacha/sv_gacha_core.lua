@@ -11,7 +11,7 @@ util.AddNetworkString("OpiumUI_SellGachaCard")
 
 OPIUM_UI.GachaRates = {
     common = 60, rare = 25, epic = 10,
-    legend = 4, mythic = 1
+    legend = 4, transcendent = 1
 }
 
 local MAX_CARDS = 20
@@ -44,7 +44,7 @@ function OPIUM_UI:SellGachaCard(ply, index)
     local cfg = OPIUM_UI.Config.Gacha or {}
     local prices = cfg.CardSellPrices or {
         common = 100, rare = 500, epic = 2000, 
-        legend = 8000, mythic = 25000, transcendent = 50000
+        legend = 8000, transcendent = 50000
     }
     
     local price = prices[rarity] or 100

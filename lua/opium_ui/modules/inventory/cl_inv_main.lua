@@ -11,16 +11,15 @@ local RARITY_COLORS = {
     rare         = Color(59, 130, 246),
     epic         = Color(138, 43, 226),
     legend       = Color(255, 185, 50),
-    mythic       = Color(255, 60, 100),
     transcendent = Color(255, 60, 100),
 }
 local RARITY_NAMES = {
     common = "Commun", rare = "Rare", epic = "Epique",
-    legend = "Legendaire", mythic = "Mythique", transcendent = "Transcendant",
+    legend = "Legendaire", transcendent = "Transcendant",
 }
 local RARITY_RANKS = {
     common = 1, rare = 2, epic = 3,
-    legend = 4, mythic = 5, transcendent = 6,
+    legend = 4, transcendent = 5,
 }
 
 -- Load halftone material for backgrounds
@@ -643,7 +642,7 @@ function PANEL:PopulateGachaCards()
 
             -- Get price from config
             local cfg = OPIUM_UI.Config.Gacha or {}
-            local prices = cfg.CardSellPrices or { common=100, rare=500, epic=2000, legend=8000, mythic=25000, transcendent=50000 }
+            local prices = cfg.CardSellPrices or { common=100, rare=500, epic=2000, legend=8000, transcendent=50000 }
             local price = prices[rarity] or 100
             
             local priceText = DarkRP and DarkRP.formatMoney and DarkRP.formatMoney(price) or ("$" .. price)
@@ -720,4 +719,45 @@ end
 
 vgui.Register("OpiumUI_InventoryPanel", PANEL, "DPanel")
 
+-- Network synchronization from Server to Client
+net.Receive("OpiumUI_InvSync", function()
+    local count = net.ReadUInt(8)
+    OPIUM_UI.Inventories = {}
 
+    for i = 1, count do
+        local class = net.ReadString()
+        local clip1 = net.ReadInt(16)
+        local clip2 = net.ReadInt(16)
+
+        OPIUM_UI.Inventories[class] = {
+            id = class,
+            clip1 = clip1,
+            clip2 = clip2,
+            quantity = 1
+        }
+    end
+
+    hook.Run("OpiumUI_InventoryUpdated")
+end)
+
+-- Gacha card collection sync from server
+OPIUM_UI.GachaCards = OPIUM_UI.GachaCards or {}
+OPIUM_UI.GachaMaxCards = 20
+
+net.Receive("OpiumUI_SyncGachaCards", function()
+    local count = net.ReadUInt(8)
+    local maxCards = net.ReadUInt(8)
+    OPIUM_UI.GachaMaxCards = maxCards
+    OPIUM_UI.GachaCards = {}
+
+    for i = 1, count do
+        local rarity = net.ReadString()
+        local timestamp = net.ReadUInt(32)
+        table.insert(OPIUM_UI.GachaCards, {
+            rarity = rarity,
+            time = timestamp,
+        })
+    end
+
+    hook.Run("OpiumUI_GachaCardsUpdated")
+end)

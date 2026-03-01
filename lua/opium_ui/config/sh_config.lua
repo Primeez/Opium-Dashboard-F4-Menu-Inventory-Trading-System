@@ -115,7 +115,6 @@ OPIUM_UI.Config = {
             rare         = 500,
             epic         = 2000,
             legend       = 8000,
-            mythic       = 25000,
             transcendent = 50000,
         },
     },
