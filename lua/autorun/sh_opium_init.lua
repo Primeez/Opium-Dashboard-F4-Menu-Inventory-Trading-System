@@ -40,4 +40,9 @@ OpiumUI_LoadDirectory(OPIUM_UI.BasePath .. "/modules")
 -- Load hooks (F4 override, etc)
 OpiumUI_LoadDirectory(OPIUM_UI.BasePath .. "/hooks")
 
+-- Apply language from config after everything is loaded
+if OPIUM_UI.Config and OPIUM_UI.Config.Language then
+    OPIUM_UI:SetLanguage(OPIUM_UI.Config.Language)
+end
+
 MsgC(Color(138, 43, 226), "[Opium's UI] ", Color(255, 255, 255), "v" .. OPIUM_UI.Version .. " loaded successfully!\n")

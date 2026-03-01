@@ -157,6 +157,3 @@ OPIUM_UI.Config = {
         },
     },
 }
-
--- Apply language from config
-OPIUM_UI:SetLanguage(OPIUM_UI.Config.Language)

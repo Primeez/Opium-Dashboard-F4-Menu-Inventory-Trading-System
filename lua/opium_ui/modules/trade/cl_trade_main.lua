@@ -43,6 +43,9 @@ function PANEL:Init()
     -- Setup all UI elements (they will be hidden until OpenFrac > 0)
     self:SetupLayout()
     self:SetupGrids()
+    
+    -- Immediately populate from local cache so we don't depend entirely on net sync
+    self:RefreshGrids()
 end
 
 function PANEL:SetupLayout()
