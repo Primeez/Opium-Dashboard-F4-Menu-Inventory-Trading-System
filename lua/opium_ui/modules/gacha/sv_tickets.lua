@@ -78,7 +78,7 @@ concommand.Add("opium_give_tickets", function(ply, cmd, args)
 
     local targetBase = player.GetBySteamID(targetStr) or player.GetBySteamID64(targetStr)
     if not IsValid(targetBase) then
-        for _, p in ipairs(player.GetAll()) do
+        for _, p in ipairs(player.GetHumans()) do
             if string.find(string.lower(p:Nick()), string.lower(targetStr), 1, true) then
                 targetBase = p
                 break

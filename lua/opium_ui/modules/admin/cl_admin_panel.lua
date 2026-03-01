@@ -109,7 +109,7 @@ function PANEL:BuildEconomyTab()
     self._ecoDetailsArea = detailsArea
 
     -- Populate players
-    for _, ply in ipairs(player.GetAll()) do
+    for _, ply in ipairs(player.GetHumans()) do
         local btn = vgui.Create("DButton", playerList)
         btn:Dock(TOP)
         btn:SetTall(40)

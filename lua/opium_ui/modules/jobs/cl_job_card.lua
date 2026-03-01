@@ -657,10 +657,7 @@ function PANEL:OpenJobConfirmation()
     maxLbl:DockMargin(0, 0, 0, 8)
     maxLbl:SetFont("OpiumUI_Small")
     maxLbl:SetTextColor(T.TextDim)
-    local count = 0
-    for _, p in ipairs(player.GetAll()) do
-        if p:Team() == teamIdx then count = count + 1 end
-    end
+    local count = team.NumPlayers(teamIdx) or 0
     maxLbl:SetText("Joueurs : " .. count .. "/" .. (job.max or "?"))
     maxLbl:SizeToContents()
 

@@ -697,7 +697,7 @@ function PANEL:Think()
             self.StaffScroll:Clear()
             local T = OPIUM_UI.Theme
             local staffFound = false
-            for _, p in ipairs(player.GetAll()) do
+            for _, p in ipairs(player.GetHumans()) do
                 if p:IsSuperAdmin() or p:IsAdmin() then
                     staffFound = true
                     local row = vgui.Create("DPanel", self.StaffScroll)

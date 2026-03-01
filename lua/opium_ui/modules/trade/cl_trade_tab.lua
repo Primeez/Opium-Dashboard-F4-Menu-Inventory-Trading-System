@@ -185,7 +185,7 @@ function PANEL:RefreshPlayers()
     local localPly = LocalPlayer()
     local found = false
     
-    for _, ply in ipairs(player.GetAll()) do
+    for _, ply in ipairs(player.GetHumans()) do
         if ply ~= localPly then
             found = true
             
