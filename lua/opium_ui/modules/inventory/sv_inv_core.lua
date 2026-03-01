@@ -117,3 +117,7 @@ hook.Add("PlayerInitialSpawn", "OpiumUI_InvSync", function(ply)
         if IsValid(ply) then OPIUM_UI:SyncInventory(ply) end
     end)
 end)
+
+net.Receive("OpiumUI_InvSync", function(_, ply)
+    if IsValid(ply) then OPIUM_UI:SyncInventory(ply) end
+end)

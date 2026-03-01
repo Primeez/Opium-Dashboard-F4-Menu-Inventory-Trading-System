@@ -27,3 +27,7 @@ hook.Add("PlayerInitialSpawn", "OpiumUI_GachaCardsSync", function(ply)
         if IsValid(ply) then OPIUM_UI:SyncGachaCards(ply) end
     end)
 end)
+
+net.Receive("OpiumUI_SyncGachaCards", function(_, ply)
+    if IsValid(ply) then OPIUM_UI:SyncGachaCards(ply) end
+end)
