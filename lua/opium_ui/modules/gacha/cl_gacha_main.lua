@@ -403,10 +403,10 @@ function PANEL:Init()
         end
 
         -- ═══════════════════════════════════
-        -- DOMAIN EXPANSION TEXT (bottom)
+        -- GACHA TITLE TEXT (bottom)
         -- ═══════════════════════════════════
         local textAlpha = 120 + math.sin(time * 1.5) * 40
-        T:DrawTextShadow("Tentez de tirer le gros lot", "OpiumUI_Domain", cx, cy + baseRadius + 35,
+        T:DrawTextShadow("Tentez de tirer le gros lot", "OpiumUI_GachaTitle", cx, cy + baseRadius + 35,
             ColorAlpha(T.AccentGold, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
         -- ═══════════════════════════════════

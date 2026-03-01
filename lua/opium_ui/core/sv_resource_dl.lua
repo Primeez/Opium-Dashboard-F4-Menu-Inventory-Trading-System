@@ -6,7 +6,6 @@
 if not SERVER then return end
 
 -- Add Fonts
-resource.AddFile("resource/fonts/jujutsu_kaisen.ttf")
 resource.AddFile("resource/fonts/poppins.ttf")
 
 -- Helper to recursively add materials

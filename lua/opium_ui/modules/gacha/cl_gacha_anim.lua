@@ -1,7 +1,6 @@
 --[[
     Opium's UI - Gacha Animation
-    Domain Expansion summoning reveal system
-    Fullscreen JJK-style animated reveal
+    Fullscreen Custom-style animated reveal
 ]]
 
 OPIUM_UI.GachaAnim = {}
@@ -274,7 +273,7 @@ function OPIUM_UI.GachaAnim:Play(results)
             end
 
         -- ═══════════════════════════════════
-        -- PHASE 2: DOMAIN EXPANSION FLASH
+        -- PHASE 2: FLASH
         -- ═══════════════════════════════════
         elseif pnl.Phase == 2 then
             pnl:SetPos(0, 0)

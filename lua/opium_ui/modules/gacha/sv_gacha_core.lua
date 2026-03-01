@@ -94,9 +94,9 @@ function OPIUM_UI:ProcessSummon(ply, count)
     if not self:TakeTickets(ply, count) then
         net.Start("OpiumUI_GachaResult"); net.WriteUInt(0, 8); net.WriteString("error_nomoney"); net.Send(ply)
         if DarkRP and DarkRP.notify then
-            DarkRP.notify(ply, 1, 4, "Pas assez de Talismans Maudits !")
+            DarkRP.notify(ply, 1, 4, "Pas assez de Talismans !")
         else
-            ply:PrintMessage(HUD_PRINTCENTER, "Pas assez de Talismans Maudits !")
+            ply:PrintMessage(HUD_PRINTCENTER, "Pas assez de Talismans !")
         end
         return false
     end

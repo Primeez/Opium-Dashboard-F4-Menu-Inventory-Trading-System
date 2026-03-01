@@ -30,7 +30,7 @@ function PANEL:Init()
 
     -- HUD Toggle Button
     local isHudEnabled = GetConVar("opium_hud_enabled"):GetBool()
-    self:AddToggleOption("HUD Jujutsu Kaisen", "Activer l'affichage du HUD personnalisé sur votre écran.", isHudEnabled, function(val)
+    self:AddToggleOption("Activer le HUD personnalisé", "Activer l'affichage du HUD personnalisé sur votre écran.", isHudEnabled, function(val)
         RunConsoleCommand("opium_hud_enabled", val and "1" or "0")
         if DarkRP and DarkRP.notify then
             DarkRP.notify(LocalPlayer(), 0, 3, "HUD " .. (val and "Activé" or "Désactivé") .. ".")

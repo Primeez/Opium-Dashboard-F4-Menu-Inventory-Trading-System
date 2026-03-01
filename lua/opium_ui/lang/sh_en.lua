@@ -41,7 +41,7 @@ OPIUM_UI:AddLanguage("en", {
     ["inv_quantity"]        = "x%d",
 
     -- Gacha
-    ["gacha_title"]         = "Cursed Summon",
+    ["gacha_title"]         = "Summon",
     ["gacha_summon"]        = "Invoke",
     ["gacha_summon_10"]     = "Invoke x10",
     ["gacha_result"]        = "You obtained:",

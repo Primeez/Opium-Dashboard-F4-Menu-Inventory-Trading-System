@@ -41,7 +41,7 @@ OPIUM_UI:AddLanguage("fr", {
     ["inv_quantity"]        = "x%d",
 
     -- Gacha
-    ["gacha_title"]         = "Invocation Maudite",
+    ["gacha_title"]         = "Tirage",
     ["gacha_summon"]        = "Invoquer",
     ["gacha_summon_10"]     = "Invoquer x10",
     ["gacha_result"]        = "Vous avez obtenu :",

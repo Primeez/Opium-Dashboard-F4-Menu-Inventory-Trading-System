@@ -1,5 +1,5 @@
 --[[
-    Opium's UI - Theme System (Jujutsu Kaisen)
+    Opium's UI - Theme System
     Colors, fonts, and drawing helpers
 ]]
 
@@ -14,7 +14,7 @@ local T = OPIUM_UI.Theme
 CreateClientConVar("opium_theme", "default", true, false, "Thème visuel de l'interface (default, tokyopop)")
 
 OPIUM_UI.Themes = {
-    -- Thème classique Jujutsu Kaisen (Violet/Or)
+    -- Thème classique (Violet/Or)
     ["default"] = {
         Primary       = Color(88, 28, 135),
         Secondary     = Color(30, 10, 60),
@@ -34,17 +34,17 @@ OPIUM_UI.Themes = {
     
     -- Thème inspiré de l'image (Masterclass Tokyo Pop Art)
     ["tokyopop"] = {
-        Primary       = Color(29, 78, 216),        -- Bleu fort (Gojo/Megumi)
-        Secondary     = Color(15, 23, 42),         -- Bleu très très sombre (Gojo Jacket)
-        Accent        = Color(225, 29, 72),        -- Rouge vif (Nobara/Itadori)
+        Primary       = Color(29, 78, 216),
+        Secondary     = Color(15, 23, 42),
+        Accent        = Color(225, 29, 72),
         AccentGold    = Color(249, 115, 22),       -- Orange vibrant (Background style comic)
         Background    = Color(9, 9, 11, 245),      -- Fond quasi noir
         Surface       = Color(29, 30, 38, 240),    -- Gris/Bleuté sombre
         SurfaceLight  = Color(45, 50, 65, 220),    -- Hover panels
         Text          = Color(250, 250, 250),      -- Blanc pur
         TextDim       = Color(156, 163, 175),      -- Gris clair
-        Success       = Color(16, 185, 129),       -- Vert vibrant (Megumi Background)
-        Danger        = Color(220, 38, 38),        -- Rouge d'erreur (Nobara Background)
+        Success       = Color(16, 185, 129),
+        Danger        = Color(220, 38, 38),
         Warning       = Color(245, 158, 11),       -- Jaune-Orange 
         Border        = Color(225, 29, 72, 80),    -- Bordure rouge semi-transparente
         Shadow        = Color(0, 0, 0, 150)        -- Ombre un peu plus marquée
@@ -87,19 +87,17 @@ end, "OpiumUI_ThemeWatcher")
 -- Font file is registered in sv_resource_dl.lua
 
 -- ConVar for font selection (persisted across sessions)
-CreateClientConVar("opium_font", "Jujutsu Kaisen", true, false, "Police d'écriture de l'addon")
+CreateClientConVar("opium_font", "Poppins", true, false, "Police d'écriture de l'addon")
 
--- Font catalog: only default JJK and one modern alternative
 OPIUM_UI.FontCatalog = {
-    { id = "Jujutsu Kaisen", name = "Jujutsu Kaisen (Défaut)", desc = "Police thématique JJK — utilisée partout" },
-    { id = "Poppins",        name = "Poppins (Moderne)",        desc = "Géométrique, clean et professionnel" },
+    { id = "Poppins",        name = "Poppins (Défaut)",        desc = "Géométrique, clean et professionnel" },
 }
 
 -- All font definitions — registered with the active font family
 local allFontDefs = {
     -- Title / UI fonts
     { name = "OpiumUI_Title",      size = 58, weight = 800 },
-    { name = "OpiumUI_Domain",     size = 42, weight = 800 },
+    { name = "OpiumUI_GachaTitle", size = 42, weight = 800 },
     { name = "OpiumUI_Header",     size = 34, weight = 700 },
     { name = "OpiumUI_SubHeader",  size = 28, weight = 600 },
     { name = "OpiumUI_Body",       size = 26, weight = 500 },
@@ -109,12 +107,12 @@ local allFontDefs = {
     { name = "OpiumUI_StandardSubHeader", size = 24, weight = 600 },
     { name = "OpiumUI_StandardBody",      size = 18, weight = 500 },
     { name = "OpiumUI_Small",      size = 22, weight = 500 },
-    { name = "OpiumUI_Tag",        size = 14, weight = 700 },
+    { name = "OpiumUI_Tag",        size = 16, weight = 700 },
 }
 
 --- Register (or re-register) ALL fonts with the selected font family
 function OPIUM_UI.RegisterFonts(fontFamily)
-    fontFamily = fontFamily or "Jujutsu Kaisen"
+    fontFamily = fontFamily or "Poppins"
     
     OPIUM_UI.ActiveFont = fontFamily
     
