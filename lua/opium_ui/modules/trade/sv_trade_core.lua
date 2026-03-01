@@ -38,6 +38,12 @@ function OPIUM_UI:SyncTradeState(sessionID)
         return
     end
 
+    -- Force inventory and cards sync for safety
+    self:SyncInventory(ply1)
+    self:SyncInventory(ply2)
+    self:SyncGachaCards(ply1)
+    self:SyncGachaCards(ply2)
+
     -- Send state to Ply1
     net.Start("OpiumUI_TradeStateSync")
     net.WriteEntity(ply2)
