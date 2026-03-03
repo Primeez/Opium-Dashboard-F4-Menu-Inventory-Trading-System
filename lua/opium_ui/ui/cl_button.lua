@@ -49,9 +49,13 @@ function PANEL:SetDisabled(disabled)
 end
 
 function PANEL:OnCursorEntered()
+    if self:GetDisabled() then return end
     self.IsHovered = true
+    if not self.SoundPlayed then
+        OPIUM_UI:PlayHoverSound()
+        self.SoundPlayed = true
+    end
 end
-
 function PANEL:OnCursorExited()
     self.IsHovered = false
 end
@@ -61,7 +65,7 @@ function PANEL:OnMousePressed(keyCode)
         self.ClickFrac = 1
 
         if self.DoClick then
-            surface.PlaySound("UI/buttonclick.wav")
+            surface.PlaySound("button_click_opium.wav")
             self:DoClick()
         end
     end
@@ -126,3 +130,7 @@ function PANEL:Paint(w, h)
 end
 
 vgui.Register("OpiumUI_Button", PANEL, "DButton")
+
+
+
+

@@ -78,7 +78,7 @@ function PANEL:SetupLayout()
     self.BtnConfirm.OnMousePressed = function(btn, key)
         if key == MOUSE_LEFT then
             self.IsHolding = true
-            surface.PlaySound("UI/buttonrolight.wav")
+            surface.PlaySound("button_click_opium.wav")
             net.Start("OpiumUI_TradePartnerHolding")
             net.WriteBool(true)
             net.SendToServer()
@@ -114,7 +114,7 @@ function PANEL:SetupLayout()
                 self.MyReady = true
                 net.Start("OpiumUI_TradeHoldStart")
                 net.SendToServer()
-                surface.PlaySound("UI/buttonclick.wav")
+                surface.PlaySound("button_click_opium.wav")
             end
         elseif not self.IsHolding and self.HoldProgress > 0 and not self.MyReady then
             self.HoldProgress = math.Clamp(self.HoldProgress - FrameTime() * 2, 0, 1)
@@ -172,32 +172,32 @@ function PANEL:SetupLayout()
     
     -- Cancel Button
     self.BtnCancel = vgui.Create("DButton", self)
-    self.BtnCancel:SetSize(200, 45)
-    self.BtnCancel:SetPos(cx - 100, ScrH() * 0.91)
+    self.BtnCancel:SetSize(220, 45)
+    self.BtnCancel:SetPos(cx - 110, ScrH() * 0.84 + 75)
     self.BtnCancel:SetText("")
     self.BtnCancel.HoverFrac = 0
     self.BtnCancel.DoClick = function()
+        surface.PlaySound("button_click_opium.wav")
         net.Start("OpiumUI_TradeCancel")
         net.SendToServer()
     end
     self.BtnCancel.Paint = function(btn, w, h)
         local T = self.T
         local D = OPIUM_UI.Draw
-        btn.HoverFrac = OPIUM_UI.Anim:SmoothLerp(btn.HoverFrac, btn:IsHovered() and 1 or 0, 12)
+        btn.HoverFrac = OPIUM_UI.Anim:SmoothLerp(btn.HoverFrac, btn:IsHovered() and 1 or 0, 15)
         local hf = btn.HoverFrac
         
-        draw.RoundedBox(8, 0, 0, w, h, Color(40, 8, 8, 180 + hf * 75))
-        
-        -- ✨ Sweep line on hover
-        if hf > 0.05 then
-            D:SweepLine(0, 0, w, h, ColorAlpha(T.Danger, hf * 35), 1.5, 2, 15, 0.4)
-        end
-        
-        surface.SetDrawColor(T.Danger.r, T.Danger.g, T.Danger.b, 40 + hf * 160)
+        draw.RoundedBox(8, 0, 0, w, h, Color(35, 12, 12, 240))
+        surface.SetDrawColor(T.Danger.r, T.Danger.g, T.Danger.b, 60 + hf * 140)
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         
-        T:DrawTextShadow("Annuler l'échange", "OpiumUI_Button", w/2, h/2, ColorAlpha(T.Danger, 180 + hf * 75), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        if hf > 0.05 then
+            D:SweepLine(0, 0, w, h, ColorAlpha(T.Danger, hf * 30), 1.5, 2, 12, 0.4)
+        end
+        
+        T:DrawTextShadow("✕ ANNULER", "OpiumUI_Button", w/2, h/2, ColorAlpha(T.Danger, 200 + hf * 55), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
+    self.BtnCancel:SetCursor("hand")
 end
 
 function PANEL:UpdateTarget(ply)
@@ -218,7 +218,6 @@ function PANEL:SetupGrids()
     self.MyGrid:SetPos(cx - panelW - 40 + 10, boxY + 45) -- Start below header
     self.MyGrid:SetSpaceY(5)
     self.MyGrid:SetSpaceX(5)
-    self.MyGrid.Paint = function() end
     
     -- Their Offer Grid
     self.TheirGrid = vgui.Create("DIconLayout", self)
@@ -226,7 +225,6 @@ function PANEL:SetupGrids()
     self.TheirGrid:SetPos(cx + 40 + 10, boxY + 45)
     self.TheirGrid:SetSpaceY(5)
     self.TheirGrid:SetSpaceX(5)
-    self.TheirGrid.Paint = function() end
     
     -- My Inventory Scroll
     self.InvScroll = vgui.Create("OpiumUI_ScrollPanel", self)
@@ -237,7 +235,6 @@ function PANEL:SetupGrids()
     self.InvGrid:Dock(FILL)
     self.InvGrid:SetSpaceY(5)
     self.InvGrid:SetSpaceX(5)
-    self.InvGrid.Paint = function() end
 end
 
 function PANEL:UpdateState(items1, items2, cards1, cards2, ready1, ready2)
@@ -275,32 +272,22 @@ function PANEL:RefreshGrids()
     local slotH = 65
     local margin = 5
 
-    local function CreateCardSlot(parent, index, isMine, inOffer)
+    local function CreateCardSlot(parent, index, isMine, inOffer, knownRarity)
         local cardData = isMine and (OPIUM_UI.GachaCards and OPIUM_UI.GachaCards[index])
-        -- If their card, we might not have the full data natively unless synced.
-        -- But since we just show the card icon, we'll try to find it from OPIUM_UI if we synced, or a placeholder if not.
-        -- For robust design, sync all their cards first? The server doesn't sync target's full collection.
-        -- Actually, we'll try to get it, but if not we show a generic back.
-        -- Wait, the `cards1/cards2` passing from server only sends indices. We need rarities.
-        -- Let's adjust sv_trade.lua to optionally send rarity?
-        -- Actually, since we only have index, let's look at OPIUM_UI.GachaCards -- it returns local player's cards.
-        -- We won't have the target player's card rarities natively unless we network them in the trade state...
-        -- Let's just create a generic slot for now, or assume we fetch the local one.
         
-        -- Let's build a UI slot anyway
         local pnl = parent:Add("DPanel")
         pnl:SetSize(slotW, slotH)
         pnl.HoverFrac = 0
         
         local localCards = OPIUM_UI.GachaCards or {}
-        local cdata = isMine and localCards[index] or {rarity="common"} -- fallback for now
+        local cdata = isMine and localCards[index] or {rarity = knownRarity or "common"} 
         local rarity = cdata.rarity
         local cfg = OPIUM_UI.GachaRarities and OPIUM_UI.GachaRarities[rarity] or {col=Color(200,200,200), name="Carte"}
         
         local iconMat = OPIUM_UI.GachaAnim and OPIUM_UI.GachaAnim:GetRarityIcon(rarity) or nil
         
         pnl.Paint = function(s, w, h)
-            local isHov = s:IsHovered() or s.ChildHovered
+            local isHov = s:IsHovered() or s.HoverState or s.ChildHovered
             s.HoverFrac = OPIUM_UI.Anim:SmoothLerp(s.HoverFrac, isHov and 1 or 0, 15)
             local hf = s.HoverFrac
             
@@ -324,24 +311,23 @@ function PANEL:RefreshGrids()
         
         -- Custom interactions
         if isMine then
-            local btn = vgui.Create("DButton", pnl)
-            btn:Dock(FILL)
-            btn:SetText("")
-            btn.Paint = function() end
-            btn.OnCursorEntered = function() pnl.ChildHovered = true end
-            btn.OnCursorExited = function() pnl.ChildHovered = false end
-            btn.DoClick = function()
-                surface.PlaySound("UI/buttonclick.wav")
-                if inOffer then
-                    net.Start("OpiumUI_TradeRemoveCard")
-                    net.WriteUInt(index, 16)
-                    net.SendToServer()
-                else
-                    net.Start("OpiumUI_TradeAddCard")
-                    net.WriteUInt(index, 16)
-                    net.SendToServer()
+            pnl.OnCursorEntered = function(s) s.HoverState = true end
+            pnl.OnCursorExited = function(s) s.HoverState = false end
+            pnl.OnMousePressed = function(s, key)
+                if key == MOUSE_LEFT then
+                    surface.PlaySound("button_click_opium.wav")
+                    if inOffer then
+                        net.Start("OpiumUI_TradeRemoveCard")
+                        net.WriteUInt(index, 16)
+                        net.SendToServer()
+                    else
+                        net.Start("OpiumUI_TradeAddCard")
+                        net.WriteUInt(index, 16)
+                        net.SendToServer()
+                    end
                 end
             end
+            pnl:SetCursor("hand")
         end
         return pnl
     end
@@ -363,7 +349,7 @@ function PANEL:RefreshGrids()
         end
     end
     -- My Offer: Cards
-    for idx, _ in pairs(self.MyCards or {}) do CreateCardSlot(self.MyGrid, idx, true, true) end
+    for idx, rarity in pairs(self.MyCards or {}) do CreateCardSlot(self.MyGrid, idx, true, true, rarity) end
     
     -- Their Offer: Weapons
     for class, _ in pairs(self.TheirItems) do
@@ -378,7 +364,7 @@ function PANEL:RefreshGrids()
         slot.DoClick = function() end
     end
     -- Their Offer: Cards
-    for idx, _ in pairs(self.TheirCards or {}) do CreateCardSlot(self.TheirGrid, idx, false, true) end
+    for idx, rarity in pairs(self.TheirCards or {}) do CreateCardSlot(self.TheirGrid, idx, false, true, rarity) end
     
     -- My Inventory: Weapons
     local localInv = OPIUM_UI.Inventories or {}
@@ -417,7 +403,7 @@ function PANEL:RefreshGrids()
         sep.Paint = function(p, w, h)
             surface.SetDrawColor(OPIUM_UI.Theme.AccentGold.r, OPIUM_UI.Theme.AccentGold.g, OPIUM_UI.Theme.AccentGold.b, 60)
             surface.DrawRect(10, h/2, w - 20, 2)
-            draw.SimpleText("Vos cartes", "OpiumUI_Tag", w/2, h/2 - 1, OPIUM_UI.Theme.AccentGold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText("Vos cartes", "OpiumUI_Body", w/2, h/2 - 1, OPIUM_UI.Theme.AccentGold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
     end
 
@@ -591,7 +577,7 @@ function PANEL:Paint(w, h)
     -- Inventory header
     draw.RoundedBoxEx(6, invX, invY, invW, 35, Color(T.Accent.r, T.Accent.g, T.Accent.b, frac * 20), true, true, false, false)
     T:DrawTextShadow("INVENTAIRE", "OpiumUI_Button", invX + invW/2, invY + 18, ColorAlpha(T.Accent, boxAlpha * 0.8), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    T:DrawTextShadow("Cliquez pour ajouter", "OpiumUI_Tag", invX + invW/2, invY + invH - 12, ColorAlpha(T.TextDim, boxAlpha * 0.5), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    T:DrawTextShadow("Cliquez pour ajouter", "OpiumUI_Body", invX + invW/2, invY + invH - 12, ColorAlpha(T.TextDim, boxAlpha * 0.5), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end
 
 function PANEL:OnKeyCodePressed(key)
@@ -602,5 +588,20 @@ function PANEL:OnKeyCodePressed(key)
 end
 
 vgui.Register("OpiumUI_TradePanel", PANEL, "EditablePanel")
+
+-- Hot-reload cleanup : détruire les anciens menus bloqués à l'écran lors du rafraîchissement du fichier
+for _, pnl in ipairs(vgui.GetWorldPanel():GetChildren()) do
+    if pnl:GetName() == "OpiumUI_TradePanel" then
+        pnl:Remove()
+    end
+end
+if IsValid(OPIUM_UI.TradeMenu) then
+    OPIUM_UI.TradeMenu:Remove()
+    OPIUM_UI.TradeMenu = nil
+end
+
+
+
+
 
 

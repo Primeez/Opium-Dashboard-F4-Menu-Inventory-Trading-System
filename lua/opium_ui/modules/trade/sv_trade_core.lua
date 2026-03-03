@@ -21,9 +21,15 @@ util.AddNetworkString("OpiumUI_TradeHoldStart")
 OPIUM_UI.TradeSessions = OPIUM_UI.TradeSessions or {}
 OPIUM_UI.TradeRequests = OPIUM_UI.TradeRequests or {}
 
+function OPIUM_UI:GetPlayerID(ply)
+    if not IsValid(ply) then return nil end
+    if ply:IsBot() then return "BOT_" .. ply:EntIndex() end
+    return ply:SteamID64()
+end
+
 function OPIUM_UI:GetTradeSession(ply)
     if not IsValid(ply) then return nil end
-    return self.TradeSessions[ply:SteamID64()]
+    return self.TradeSessions[self:GetPlayerID(ply)]
 end
 
 function OPIUM_UI:SyncTradeState(sessionID)
@@ -51,10 +57,21 @@ function OPIUM_UI:SyncTradeState(sessionID)
     for k, _ in pairs(session.items1) do net.WriteString(k) end
     net.WriteUInt(table.Count(session.items2), 8)
     for k, _ in pairs(session.items2) do net.WriteString(k) end
+    
+    local cards1_all = self:GetGachaCards(ply1)
     net.WriteUInt(table.Count(session.cards1), 8)
-    for c, _ in pairs(session.cards1) do net.WriteUInt(c, 16) end
+    for c, _ in pairs(session.cards1) do 
+        net.WriteUInt(c, 16) 
+        net.WriteString(cards1_all[c] and cards1_all[c].rarity or "common")
+    end
+    
+    local cards2_all = self:GetGachaCards(ply2)
     net.WriteUInt(table.Count(session.cards2), 8)
-    for c, _ in pairs(session.cards2) do net.WriteUInt(c, 16) end
+    for c, _ in pairs(session.cards2) do 
+        net.WriteUInt(c, 16)
+        net.WriteString(cards2_all[c] and cards2_all[c].rarity or "common")
+    end
+    
     net.WriteBool(session.ready1)
     net.WriteBool(session.ready2)
     net.Send(ply1)
@@ -66,10 +83,19 @@ function OPIUM_UI:SyncTradeState(sessionID)
     for k, _ in pairs(session.items2) do net.WriteString(k) end
     net.WriteUInt(table.Count(session.items1), 8)
     for k, _ in pairs(session.items1) do net.WriteString(k) end
+    
     net.WriteUInt(table.Count(session.cards2), 8)
-    for c, _ in pairs(session.cards2) do net.WriteUInt(c, 16) end
+    for c, _ in pairs(session.cards2) do 
+        net.WriteUInt(c, 16)
+        net.WriteString(cards2_all[c] and cards2_all[c].rarity or "common")
+    end
+    
     net.WriteUInt(table.Count(session.cards1), 8)
-    for c, _ in pairs(session.cards1) do net.WriteUInt(c, 16) end
+    for c, _ in pairs(session.cards1) do 
+        net.WriteUInt(c, 16)
+        net.WriteString(cards1_all[c] and cards1_all[c].rarity or "common")
+    end
+    
     net.WriteBool(session.ready2)
     net.WriteBool(session.ready1)
     net.Send(ply2)
@@ -92,10 +118,10 @@ function OPIUM_UI:CancelTrade(sessionID, reason)
     end
 
     if IsValid(session.ply1) then
-        self.TradeSessions[session.ply1:SteamID64()] = nil
+        self.TradeSessions[self:GetPlayerID(session.ply1)] = nil
     end
     if IsValid(session.ply2) then
-        self.TradeSessions[session.ply2:SteamID64()] = nil
+        self.TradeSessions[self:GetPlayerID(session.ply2)] = nil
     end
 end
 
@@ -184,6 +210,10 @@ function OPIUM_UI:CompleteTrade(sessionID)
     net.Start("OpiumUI_TradeComplete")
     net.Send(ply2)
 
-    self.TradeSessions[ply1:SteamID64()] = nil
-    self.TradeSessions[ply2:SteamID64()] = nil
+    self.TradeSessions[self:GetPlayerID(ply1)] = nil
+    self.TradeSessions[self:GetPlayerID(ply2)] = nil
 end
+
+
+
+

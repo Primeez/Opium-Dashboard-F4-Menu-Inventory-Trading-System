@@ -261,7 +261,7 @@ function OPIUM_UI.GachaAnim:Play(results)
 
             if intensity > 0.5 then
                 local textFade = (intensity - 0.5) * 2
-                T:DrawTextShadow("Domaine Expansion", "OpiumUI_Domain", cx, cy + 80,
+                T:DrawTextShadow("Tirage en cours", "OpiumUI_GachaTitle", cx, cy + 80,
                     ColorAlpha(T.AccentGold, textFade * 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
 
@@ -623,6 +623,48 @@ function OPIUM_UI.GachaAnim:Play(results)
                         { x = poly[3].x, y = poly[3].y, u = shapeNorm[3].u, v = shapeNorm[3].v },
                         { x = poly[4].x, y = poly[4].y, u = shapeNorm[4].u, v = shapeNorm[4].v },
                     })
+                else
+                    -- PROCEDURAL BACKGROUND FALLBACK
+                    local rCol = (result.rarity == "transcendent" or result.rarity == "legend") and T.AccentGold or rarityCol
+                    
+                    -- Gradient glow
+                    local gradMat = Material("gui/gradient_up")
+                    if not gradMat:IsError() then
+                        surface.SetMaterial(gradMat)
+                        surface.SetDrawColor(rCol.r, rCol.g, rCol.b, 100 * slideIn)
+                        surface.DrawPoly({
+                            { x = poly[1].x, y = poly[1].y, u = shapeNorm[1].u, v = shapeNorm[1].v },
+                            { x = poly[2].x, y = poly[2].y, u = shapeNorm[2].u, v = shapeNorm[2].v },
+                            { x = poly[3].x, y = poly[3].y, u = shapeNorm[3].u, v = shapeNorm[3].v },
+                            { x = poly[4].x, y = poly[4].y, u = shapeNorm[4].u, v = shapeNorm[4].v },
+                        })
+                    end
+                    
+                    -- Rarity Icon in center
+                    local iconMat = self:GetRarityIcon(result.rarity)
+                    if iconMat and not iconMat:IsError() then
+                        surface.SetMaterial(iconMat)
+                        surface.SetDrawColor(255, 255, 255, 60 * slideIn)
+                        -- Calculate bounds of the polygon for centering
+                        local minX, maxX = poly[1].x, poly[1].x
+                        local minY, maxY = poly[1].y, poly[1].y
+                        for p=2,4 do
+                            if poly[p].x < minX then minX = poly[p].x end
+                            if poly[p].x > maxX then maxX = poly[p].x end
+                            if poly[p].y < minY then minY = poly[p].y end
+                            if poly[p].y > maxY then maxY = poly[p].y end
+                        end
+                        
+                        local pWidth = maxX - minX
+                        local pHeight = maxY - minY
+                        
+                        -- Center icon with 1:1 aspect ratio based on width
+                        local iconSize = pWidth * 0.6
+                        
+                        surface.SetMaterial(iconMat)
+                        surface.SetDrawColor(255, 255, 255, 40 * slideIn)
+                        surface.DrawTexturedRect(minX + (pWidth - iconSize)/2, minY + (pHeight - iconSize)/2, iconSize, iconSize)
+                    end
                 end
                 
                 local gradientH = cardH * 0.5
@@ -727,7 +769,7 @@ function OPIUM_UI.GachaAnim:Play(results)
                     matrix:SetTranslation(Vector(topEdgeX, tagY + 20 * transScale, 0))
                     matrix:Scale(Vector(transScale, transScale, 1))
                     cam.PushModelMatrix(matrix)
-                    T:DrawTextShadow(rarityName, "OpiumUI_Tag", 0, 0,
+                    T:DrawTextShadow(rarityName, "OpiumUI_Body", 0, 0,
                         ColorAlpha(rarityCol, drawAlpha * (cardAlpha/255)), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
                     cam.PopModelMatrix()
                 end
@@ -740,9 +782,17 @@ function OPIUM_UI.GachaAnim:Play(results)
                 local rarityColor = OPIUM_UI.GachaAnim:GetRarityColor(res.rarity)
                 local rarityName = OPIUM_UI.GachaAnim:GetRarityName(res.rarity)
                 
-                -- Fake Drop Rates for display
-                local dropRates = { common = "45%", rare = "35%", epic = "12%", legend = "6%", transcendent = "2%" }
-                local dRate = dropRates[res.rarity] or "??"
+                local rates = OPIUM_UI.Config.Gacha and OPIUM_UI.Config.Gacha.Rates or {common=60, rare=25, epic=10, legend=4, transcendent=1}
+                local totalWeight = 0
+                for k,v in pairs(rates) do totalWeight = totalWeight + v end
+                
+                local dRate = "??"
+                if totalWeight > 0 then
+                    local weight = rates[res.rarity] or 0
+                    local pct = (weight / totalWeight) * 100
+                    if pct == math.floor(pct) then dRate = string.format("%d%%", pct)
+                    else dRate = string.format("%.1f%%", pct) end
+                end
                 
                 surface.SetFont("OpiumUI_StandardBody")
                 local text1 = "Rareté : " .. rarityName
@@ -950,6 +1000,39 @@ function OPIUM_UI.GachaAnim:Play(results)
                     { x = poly[3].x, y = poly[3].y, u = shapeNorm[3].u, v = shapeNorm[3].v },
                     { x = poly[4].x, y = poly[4].y, u = shapeNorm[4].u, v = shapeNorm[4].v },
                 })
+            else
+                -- PROCEDURAL BACKGROUND FALLBACK
+                local gradMat = Material("gui/gradient_up")
+                if not gradMat:IsError() then
+                    surface.SetMaterial(gradMat)
+                    surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 100)
+                    surface.DrawPoly({
+                        { x = poly[1].x, y = poly[1].y, u = shapeNorm[1].u, v = shapeNorm[1].v },
+                        { x = poly[2].x, y = poly[2].y, u = shapeNorm[2].u, v = shapeNorm[2].v },
+                        { x = poly[3].x, y = poly[3].y, u = shapeNorm[3].u, v = shapeNorm[3].v },
+                        { x = poly[4].x, y = poly[4].y, u = shapeNorm[4].u, v = shapeNorm[4].v },
+                    })
+                end
+                
+                local minX, maxX = poly[1].x, poly[1].x
+                local minY, maxY = poly[1].y, poly[1].y
+                for p=2,4 do
+                    if poly[p].x < minX then minX = poly[p].x end
+                    if poly[p].x > maxX then maxX = poly[p].x end
+                    if poly[p].y < minY then minY = poly[p].y end
+                    if poly[p].y > maxY then maxY = poly[p].y end
+                end
+                
+                local pWidth = maxX - minX
+                local pHeight = maxY - minY
+                local iconSize = pWidth * 0.6
+                
+                local iconMat = OPIUM_UI.GachaAnim:GetRarityIcon(result.rarity)
+                if iconMat and not iconMat:IsError() then
+                    surface.SetMaterial(iconMat)
+                    surface.SetDrawColor(255, 255, 255, 40)
+                    surface.DrawTexturedRect(minX + (pWidth - iconSize)/2, minY + (pHeight - iconSize)/2, iconSize, iconSize)
+                end
             end
             
             surface.SetDrawColor(255, 60, 150, 255)
@@ -982,3 +1065,7 @@ function OPIUM_UI.GachaAnim:Play(results)
         end
     end
 end
+
+
+
+

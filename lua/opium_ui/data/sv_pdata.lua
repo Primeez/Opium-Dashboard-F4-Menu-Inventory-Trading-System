@@ -120,3 +120,7 @@ function OPIUM_UI:GetInventory(ply)
     end
     return self.Inventories[steamid]
 end
+
+
+
+

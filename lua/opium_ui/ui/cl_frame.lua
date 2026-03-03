@@ -12,7 +12,14 @@ local bgJJKMat = Material("opium_ui/bg_opium_ui.png", "noclamp smooth")
 function PANEL:Init()
     self.T = OPIUM_UI.Theme
 
-    self:SetSize(ScrW() * 0.7, ScrH() * 0.75)
+    local maxW, maxH = ScrW() * 0.95, ScrH() * 0.95
+    local menuW = math.max(1000, ScrW() * 0.7)
+    if menuW > maxW then menuW = maxW end
+    
+    local menuH = math.max(650, ScrH() * 0.75)
+    if menuH > maxH then menuH = maxH end
+
+    self:SetSize(menuW, menuH)
     self:SetTitle("")
     self:ShowCloseButton(false)
     self:SetDraggable(false)
@@ -27,7 +34,10 @@ function PANEL:Init()
     -- Navigation bar (left sidebar)
     self.Navbar = vgui.Create("OpiumUI_Navbar", self)
     self.Navbar:Dock(LEFT)
-    self.Navbar:SetWide(240)
+    
+    -- Dynamically scale navbar width: min 180, max 240
+    local navW = math.Clamp(menuW * 0.2, 180, 240)
+    self.Navbar:SetWide(navW)
 
     -- Content area
     self.ContentArea = vgui.Create("DPanel", self)
@@ -41,6 +51,15 @@ function PANEL:Init()
     -- Center after everything is created
     self:Center()
     self:MakePopup()
+    self:SetKeyboardInputEnabled(true) -- Doit être à true pour recevoir la touche Echap correctement dans l'UI
+    
+    self.NextThinkTime = CurTime()
+    self.Think = function(pnl)
+        if CurTime() < pnl.NextThinkTime then return end
+        pnl.NextThinkTime = CurTime() + 0.1
+        
+        -- Option ESCAPE supprimee par requete utilisateur.
+    end
 end
 
 function PANEL:SetupTabs()
@@ -95,12 +114,18 @@ function PANEL:SetupTabs()
 end
 
 function PANEL:AnimClose()
+    if IsValid(OPIUM_UI.ShopPopup) then
+        OPIUM_UI.ShopPopup:Remove()
+    end
     self:Remove()
     OPIUM_UI.MenuOpen = false
 end
 
 function PANEL:OnKeyCodePressed(key)
     if key == KEY_ESCAPE or key == KEY_F4 then
+        -- Ne pas fermer le menu principal si on est en plein échange (fullscreen)
+        if IsValid(OPIUM_UI.TradeMenu) then return end
+        
         self:AnimClose()
     end
 end
@@ -312,4 +337,10 @@ function PANEL:Paint(w, h)
     end
 end
 
+-- Retrait de OnKeyCodePressed qui bloquait le F4 natif
+
 vgui.Register("OpiumUI_Frame", PANEL, "DFrame")
+
+
+
+

@@ -9,17 +9,13 @@ util.AddNetworkString("OpiumUI_GachaResult")
 util.AddNetworkString("OpiumUI_SyncGachaCards")
 util.AddNetworkString("OpiumUI_SellGachaCard")
 
-OPIUM_UI.GachaRates = {
-    common = 60, rare = 25, epic = 10,
-    legend = 4, transcendent = 1
-}
-
 local MAX_CARDS = 20
 OPIUM_UI.GachaCooldowns = OPIUM_UI.GachaCooldowns or {}
 
 local function GetTotalWeight()
     local total = 0
-    for _, weight in pairs(OPIUM_UI.GachaRates) do total = total + weight end
+    local rates = OPIUM_UI.Config.Gacha and OPIUM_UI.Config.Gacha.Rates or {common=100}
+    for _, weight in pairs(rates) do total = total + weight end
     return total
 end
 
@@ -27,7 +23,8 @@ function OPIUM_UI:RollRarity()
     local total = GetTotalWeight()
     local roll = math.random() * total
     local cumul = 0
-    for rarity, weight in pairs(self.GachaRates) do
+    local rates = self.Config.Gacha and self.Config.Gacha.Rates or {common=100}
+    for rarity, weight in pairs(rates) do
         cumul = cumul + weight
         if roll <= cumul then return rarity end
     end
@@ -120,3 +117,7 @@ end
 hook.Add("PlayerDisconnected", "OpiumUI_GachaCooldownCleanup", function(ply)
     if IsValid(ply) then OPIUM_UI.GachaCooldowns[ply:SteamID64()] = nil end
 end)
+
+
+
+

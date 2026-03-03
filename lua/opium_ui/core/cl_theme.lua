@@ -90,7 +90,7 @@ end, "OpiumUI_ThemeWatcher")
 CreateClientConVar("opium_font", "Poppins", true, false, "Police d'écriture de l'addon")
 
 OPIUM_UI.FontCatalog = {
-    { id = "Poppins",        name = "Poppins (Défaut)",        desc = "Géométrique, clean et professionnel" },
+    { id = "Poppins",        name = "Poppins (Défaut)",        desc = "Clean et professionnel" },
 }
 
 -- All font definitions — registered with the active font family
@@ -98,7 +98,7 @@ local allFontDefs = {
     -- Title / UI fonts
     { name = "OpiumUI_Title",      size = 58, weight = 800 },
     { name = "OpiumUI_GachaTitle", size = 42, weight = 800 },
-    { name = "OpiumUI_Header",     size = 34, weight = 700 },
+    { name = "OpiumUI_Header",     size = 34, weight = 600 },
     { name = "OpiumUI_SubHeader",  size = 28, weight = 600 },
     { name = "OpiumUI_Body",       size = 26, weight = 500 },
     { name = "OpiumUI_Button",     size = 19, weight = 600 },
@@ -141,6 +141,16 @@ cvars.AddChangeCallback("opium_font", function(_, _, newVal)
 end, "OpiumUI_FontWatcher")
 
 -------------------------------------------------
+-- SOUND HELPERS
+-------------------------------------------------
+
+-- Use EmitSound on CHAN_AUTO so they don't clip and don't get locked out
+function OPIUM_UI:PlayHoverSound()
+    if not IsValid(LocalPlayer()) then return end
+    LocalPlayer():EmitSound("scroll_button_opium.mp3", 0, 100, 0.5, CHAN_AUTO)
+end
+
+-------------------------------------------------
 -- DRAWING HELPERS
 -------------------------------------------------
 
@@ -178,3 +188,7 @@ function T:LerpColor(frac, from, to)
         Lerp(frac, from.a or 255, to.a or 255)
     )
 end
+
+
+
+

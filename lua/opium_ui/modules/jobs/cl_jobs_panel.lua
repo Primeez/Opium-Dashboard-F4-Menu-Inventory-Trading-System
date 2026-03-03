@@ -60,6 +60,7 @@ function PANEL:Init()
     self.CategoryCombo:DockMargin(0, 10, 0, 10)
     self.CategoryCombo:SetValue("Tous les métiers")
     self.CategoryCombo:AddChoice("Tous les métiers")
+    self.CategoryCombo:AddChoice("Favoris")
     
     -- Hide the default drop button to prevent the double arrow
     if IsValid(self.CategoryCombo.DropButton) then
@@ -194,8 +195,25 @@ function PANEL:PopulateJobs()
     local teams = RPExtraTeams or {}
     local filteredTeams = {}
     
+    local savedFavorites = {}
+    local cookieStr = cookie.GetString("opium_ui_job_favorites", "[]")
+    if cookieStr then
+        savedFavorites = util.JSONToTable(cookieStr) or {}
+    end
+    
     for k, job in ipairs(teams) do
-        if self.SelectedCategory == "Tous les métiers" or job.category == self.SelectedCategory then
+        local includeJob = false
+        if self.SelectedCategory == "Tous les métiers" then
+            includeJob = true
+        elseif self.SelectedCategory == "Favoris" then
+            if table.HasValue(savedFavorites, job.command) then
+                includeJob = true
+            end
+        elseif job.category == self.SelectedCategory then
+            includeJob = true
+        end
+        
+        if includeJob then
             table.insert(filteredTeams, {job = job, originalIndex = k})
         end
     end
@@ -382,3 +400,7 @@ function PANEL:PaintOver(w, h)
 end
 
 vgui.Register("OpiumUI_JobsPanel", PANEL, "DPanel")
+
+
+
+

@@ -41,3 +41,7 @@ net.Receive("OpiumUI_UpdateCosmetics", function(len, ply)
         end
     end
 end)
+
+
+
+

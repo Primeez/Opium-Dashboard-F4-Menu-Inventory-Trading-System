@@ -44,23 +44,13 @@ function PANEL:Init()
         pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 15)
         local hf = pnl.HoverFrac
         
-        local skew = 10
-        local poly = {
-            { x = skew, y = 0 }, { x = w, y = 0 },
-            { x = w - skew, y = h }, { x = 0, y = h },
-        }
+        draw.RoundedBox(6, 0, 0, w, h, ColorAlpha(self.T.Success, 20 + hf * 40))
+        surface.SetDrawColor(self.T.Success.r, self.T.Success.g, self.T.Success.b, 60 + hf * 140)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
         
-        draw.NoTexture()
-        local bgBase = Color(30, 45, 30, 220)
-        local bgHover = Color(40, 65, 40, 255)
-        surface.SetDrawColor(self.T:LerpColor(hf, bgBase, bgHover))
-        surface.DrawPoly(poly)
+        draw.RoundedBoxEx(6, 0, 0, 4, h, ColorAlpha(self.T.Success, 150 + hf * 105), true, false, true, false)
         
-        surface.SetDrawColor(self.T.Success.r, self.T.Success.g, self.T.Success.b, 100 + hf * 155)
-        surface.DrawLine(poly[4].x, poly[4].y, poly[3].x, poly[3].y)
-        surface.DrawLine(poly[4].x, poly[4].y-1, poly[3].x, poly[3].y-1)
-        
-        draw.SimpleText(OPIUM_UI:Lang("char_apply"), "OpiumUI_Body", w/2, h/2, self.T.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText("APPLIQUER", "OpiumUI_Body", w/2, h/2 - 1, self.T.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     self.ApplyBtn.DoClick = function() self:ApplyChanges() end
 
@@ -74,23 +64,13 @@ function PANEL:Init()
         pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 15)
         local hf = pnl.HoverFrac
         
-        local skew = 10
-        local poly = {
-            { x = skew, y = 0 }, { x = w, y = 0 },
-            { x = w - skew, y = h }, { x = 0, y = h },
-        }
+        draw.RoundedBox(6, 0, 0, w, h, ColorAlpha(self.T.Danger, 20 + hf * 40))
+        surface.SetDrawColor(self.T.Danger.r, self.T.Danger.g, self.T.Danger.b, 60 + hf * 140)
+        surface.DrawOutlinedRect(0, 0, w, h, 1)
         
-        draw.NoTexture()
-        local bgBase = Color(45, 25, 25, 220)
-        local bgHover = Color(65, 30, 30, 255)
-        surface.SetDrawColor(self.T:LerpColor(hf, bgBase, bgHover))
-        surface.DrawPoly(poly)
+        draw.RoundedBoxEx(6, 0, 0, 4, h, ColorAlpha(self.T.Danger, 150 + hf * 105), true, false, true, false)
         
-        surface.SetDrawColor(self.T.Danger.r, self.T.Danger.g, self.T.Danger.b, 100 + hf * 155)
-        surface.DrawLine(poly[4].x, poly[4].y, poly[3].x, poly[3].y)
-        surface.DrawLine(poly[4].x, poly[4].y-1, poly[3].x, poly[3].y-1)
-        
-        draw.SimpleText(OPIUM_UI:Lang("char_reset"), "OpiumUI_Body", w/2, h/2, self.T.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText("RÉINITIALISER", "OpiumUI_Body", w/2, h/2 - 1, self.T.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     self.ResetBtn.DoClick = function() self:ResetChanges() end
 end
@@ -180,7 +160,7 @@ function PANEL:AddSkinSelector(skinCount)
             local ent = self.ModelPanelRef:GetEntity()
             if IsValid(ent) then ent:SetSkin(currentSkin) end
         end
-        surface.PlaySound("UI/buttonrol.wav")
+        surface.PlaySound("button_click_opium.wav")
     end
     rightBtn.DoClick = function()
         currentSkin = math.Clamp(currentSkin + 1, 0, skinCount - 1)
@@ -189,7 +169,7 @@ function PANEL:AddSkinSelector(skinCount)
             local ent = self.ModelPanelRef:GetEntity()
             if IsValid(ent) then ent:SetSkin(currentSkin) end
         end
-        surface.PlaySound("UI/buttonrol.wav")
+        surface.PlaySound("button_click_opium.wav")
     end
 end
 
@@ -237,7 +217,7 @@ function PANEL:AddBodygroupSelector(bgIndex, bgName, bgMax)
             local ent = self.ModelPanelRef:GetEntity()
             if IsValid(ent) then ent:SetBodygroup(bgIndex, currentBg) end
         end
-        surface.PlaySound("UI/buttonrol.wav")
+        surface.PlaySound("button_click_opium.wav")
     end
     rightBtn.DoClick = function()
         currentBg = math.Clamp(currentBg + 1, 0, bgMax)
@@ -246,7 +226,7 @@ function PANEL:AddBodygroupSelector(bgIndex, bgName, bgMax)
             local ent = self.ModelPanelRef:GetEntity()
             if IsValid(ent) then ent:SetBodygroup(bgIndex, currentBg) end
         end
-        surface.PlaySound("UI/buttonrol.wav")
+        surface.PlaySound("button_click_opium.wav")
     end
 end
 
@@ -322,7 +302,7 @@ function PANEL:ApplyChanges()
         end
     net.SendToServer()
 
-    surface.PlaySound("UI/buttonclick.wav")
+    surface.PlaySound("button_click_opium.wav")
     
     -- Notification
     if DarkRP and DarkRP.notify then
@@ -343,7 +323,7 @@ function PANEL:ResetChanges()
         end
     end
     self:PopulateOptions()
-    surface.PlaySound("UI/buttonclick.wav")
+    surface.PlaySound("button_click_opium.wav")
 end
 
 function PANEL:Paint(w, h)
@@ -351,3 +331,7 @@ function PANEL:Paint(w, h)
 end
 
 vgui.Register("OpiumUI_Cosmetics", PANEL, "DPanel")
+
+
+
+

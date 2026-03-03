@@ -32,3 +32,7 @@ hook.Add("HUDPaint", "OpiumUI_CustomHUDDraw", function()
     
     -- Le code de dessin du HUD viendra ici
 end)
+
+
+
+

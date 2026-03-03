@@ -9,3 +9,7 @@ net.Receive("OpiumUI_SyncTickets", function()
         hook.Run("OpiumUI_TicketsUpdated", amount)
     end
 end)
+
+
+
+

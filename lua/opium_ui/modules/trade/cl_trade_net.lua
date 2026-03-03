@@ -15,11 +15,17 @@ net.Receive("OpiumUI_TradeStateSync", function()
     
     local cardc1 = net.ReadUInt(8)
     local cards1 = {}
-    for i=1,cardc1 do cards1[net.ReadUInt(16)] = true end
+    for i=1,cardc1 do 
+        local id = net.ReadUInt(16)
+        cards1[id] = net.ReadString() 
+    end
     
     local cardc2 = net.ReadUInt(8)
     local cards2 = {}
-    for i=1,cardc2 do cards2[net.ReadUInt(16)] = true end
+    for i=1,cardc2 do 
+        local id = net.ReadUInt(16)
+        cards2[id] = net.ReadString()
+    end
     
     local ready1 = net.ReadBool()
     local ready2 = net.ReadBool()
@@ -61,3 +67,7 @@ hook.Add("OpiumUI_InventoryUpdated", "OpiumUI_TradeInvUpdate", function()
         OPIUM_UI.TradeMenu:RefreshGrids()
     end
 end)
+
+
+
+

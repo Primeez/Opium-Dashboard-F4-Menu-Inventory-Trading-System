@@ -73,24 +73,74 @@ function PANEL:Init()
             T:DrawTextShadow("⚙ Ouvrir le panneau d'administration", "OpiumUI_Body", 20, h/2, ColorAlpha(T.Danger, 180 + hf * 75), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
         adminBtn.DoClick = function()
-            surface.PlaySound("UI/buttonclick.wav")
+            surface.PlaySound("button_click_opium.wav")
             -- Create admin panel as popup
             if IsValid(OPIUM_UI.AdminPopup) then
                 OPIUM_UI.AdminPopup:Remove()
             end
             
             local popup = vgui.Create("DFrame")
-            popup:SetSize(ScrW() * 0.5, ScrH() * 0.6)
+            popup:SetSize(math.max(1200, ScrW() * 0.75), math.max(800, ScrH() * 0.75))
             popup:Center()
             popup:SetTitle("")
             popup:SetDraggable(true)
             popup:ShowCloseButton(false)
             popup:MakePopup()
             popup.Paint = function(pnl, w, h)
-                draw.RoundedBox(8, 0, 0, w, h, Color(self.T.Background.r, self.T.Background.g, self.T.Background.b, 245))
-                surface.SetDrawColor(self.T.Accent.r, self.T.Accent.g, self.T.Accent.b, 60)
-                surface.DrawOutlinedRect(0, 0, w, h, 2)
-                self.T:DrawTextShadow("ADMINISTRATION", "OpiumUI_Header", w/2, 20, self.T.AccentGold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                local T = OPIUM_UI.Theme
+                local time = CurTime()
+
+                -- Base
+                draw.RoundedBox(0, 0, 0, w, h, Color(T.Background.r, T.Background.g, T.Background.b, 252))
+
+                -- Gradient overlay (left to right, accent tinted)
+                local gradMat = Material("gui/gradient")
+                surface.SetMaterial(gradMat)
+                surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 8)
+                surface.DrawTexturedRect(0, 0, w, h)
+
+                -- Top glass
+                draw.RoundedBoxEx(0, 0, 0, w, h * 0.20,
+                    Color(T.Surface.r, T.Surface.g, T.Surface.b, 20), true, true, false, false)
+
+                -- Subtle animated pattern dots in background
+                for i = 1, 12 do
+                    local px = (math.sin(time * 0.3 + i * 1.7) * 0.5 + 0.5) * w
+                    local py = (math.cos(time * 0.2 + i * 2.3) * 0.5 + 0.5) * h
+                    draw.RoundedBox(1, px, py, 2, 2, Color(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 8))
+                end
+
+                -- Corner accent bars
+                local bl = 30
+                surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 40)
+                surface.DrawRect(0, 0, bl, 1) surface.DrawRect(0, 0, 1, bl)
+                surface.DrawRect(w - bl, 0, bl, 1) surface.DrawRect(w - 1, 0, 1, bl)
+                surface.DrawRect(0, h - 1, bl, 1) surface.DrawRect(0, h - bl, 1, bl)
+                surface.DrawRect(w - bl, h - 1, bl, 1) surface.DrawRect(w - 1, h - bl, 1, bl)
+
+                -- Border
+                surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, 25)
+                surface.DrawOutlinedRect(0, 0, w, h, 1)
+
+                T:DrawTextShadow("ADMINISTRATION", "OpiumUI_Header", w/2, 30, T.AccentGold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            end
+            
+            -- Hide main menu while admin panel is open
+            if IsValid(OPIUM_UI.Menu) then
+                OPIUM_UI.Menu:SetVisible(false)
+            end
+            
+            popup.OnRemove = function(pnl)
+                if IsValid(OPIUM_UI.Menu) then
+                    OPIUM_UI.Menu:SetVisible(true)
+                end
+            end
+            
+            popup.OnKeyCodePressed = function(pnl, code)
+                if code == KEY_ESCAPE then
+                    pnl:Remove()
+                    gui.HideGameUI()
+                end
             end
             
             -- Custom close button
@@ -100,9 +150,10 @@ function PANEL:Init()
             closeBtn:SetText("")
             closeBtn.HoverFrac = 0
             closeBtn.Paint = function(pnl, w, h)
+                local T = OPIUM_UI.Theme
                 pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 12)
                 local hf = pnl.HoverFrac
-                draw.RoundedBox(6, 0, 0, w, h, Color(self.T.Surface.r, self.T.Surface.g, self.T.Surface.b, 150 + hf * 100))
+                draw.RoundedBox(0, 0, 0, w, h, Color(T.Surface.r, T.Surface.g, T.Surface.b, 150 + hf * 100))
                 local col = Color(200 + hf * 55, 80 - hf * 40, 80 - hf * 40, 180 + hf * 75)
                 local cx, cy = w/2, h/2
                 local s = 8
@@ -180,7 +231,7 @@ function PANEL:AddToggleOption(title, desc, defaultVal, onChange)
     toggleBtn.AnimFrac = defaultVal and 1 or 0
     toggleBtn.DoClick = function(pnl)
         pnl.IsOn = not pnl.IsOn
-        surface.PlaySound("UI/buttonclick.wav")
+        surface.PlaySound("button_click_opium.wav")
         if onChange then onChange(pnl.IsOn) end
     end
     toggleBtn.Paint = function(pnl, w, h)
@@ -261,7 +312,7 @@ function PANEL:AddThemeSelector(title, desc, defaultVal)
                 txtCol = self.T:LerpColor(pnl.HoverFrac, self.T.Text, self.T.Accent)
             end
             
-            draw.SimpleText(theme.name, "OpiumUI_Button", 20, h/2, txtCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(theme.name, "OpiumUI_Small", 20, h/2, txtCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             
             if isSelected then
                 surface.SetDrawColor(self.T.AccentGold)
@@ -270,7 +321,7 @@ function PANEL:AddThemeSelector(title, desc, defaultVal)
         end
         
         btn.DoClick = function(pnl)
-            surface.PlaySound("UI/buttonclick.wav")
+            surface.PlaySound("button_click_opium.wav")
             RunConsoleCommand("opium_theme", pnl.ThemeID)
             if DarkRP and DarkRP.notify then
                 DarkRP.notify(LocalPlayer(), 0, 3, "Thème appliqué !")
@@ -339,22 +390,22 @@ function PANEL:AddFontSelector()
             
             -- Font name
             local nameCol = isSelected and T.AccentGold or T:LerpColor(hf, T.Text, T.AccentGold)
-            draw.SimpleText(btn.FontName, "OpiumUI_Button", 18, 14, nameCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText(btn.FontName, "OpiumUI_Small", 18, 14, nameCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
             
             -- Description
-            draw.SimpleText(btn.FontDesc, "OpiumUI_Tag", 18, 36, T.TextDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText(btn.FontDesc, "OpiumUI_Small", 18, 36, T.TextDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
             
             -- Live preview text (rendered in the actual font)
-            draw.SimpleText("Aperçu : Opium's UI", btn.PreviewFont, w - 15, h/2, ColorAlpha(T.Text, 150 + hf * 105), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            draw.SimpleText("Aperçu : Opium's UI", "OpiumUI_Small", w - 15, h/1.7, ColorAlpha(T.Text, 150 + hf * 105), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
             
             -- Checkmark for selected
             if isSelected then
-                draw.SimpleText("✓", "OpiumUI_Body", w - 15, 8, T.AccentGold, TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
+                draw.SimpleText("✓", "OpiumUI_Small", w - 5, 1, T.AccentGold, TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
             end
         end
         
         card.DoClick = function(btn)
-            surface.PlaySound("UI/buttonclick.wav")
+            surface.PlaySound("button_click_opium.wav")
             RunConsoleCommand("opium_font", btn.FontID)
         end
     end
@@ -365,3 +416,7 @@ function PANEL:Paint(w, h)
 end
 
 vgui.Register("OpiumUI_SettingsPanel", PANEL, "DPanel")
+
+
+
+

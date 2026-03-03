@@ -8,10 +8,7 @@
 hook.Add("ShowSpare2", "OpiumUI_F4Override", function()
     -- Handle Trade Menu closing via F4
     if IsValid(OPIUM_UI.TradeMenu) then
-        OPIUM_UI.TradeMenu:Remove()
-        net.Start("OpiumUI_TradeCancel")
-        net.SendToServer()
-        return false
+        return false -- Bloquer la fermeture via F4 pendant un trade
     end
 
     if IsValid(OPIUM_UI.Menu) then
@@ -39,10 +36,7 @@ hook.Add("PlayerBindPress", "OpiumUI_BindFallback", function(ply, bind, pressed)
     if DarkRP then return end
 
     if IsValid(OPIUM_UI.TradeMenu) then
-        OPIUM_UI.TradeMenu:Remove()
-        net.Start("OpiumUI_TradeCancel")
-        net.SendToServer()
-        return true
+        return true -- Bloquer la fermeture via F4
     end
 
     if IsValid(OPIUM_UI.Menu) then
@@ -63,9 +57,6 @@ end)
 -- Console command for testing
 concommand.Add("opium_menu", function()
     if IsValid(OPIUM_UI.TradeMenu) then
-        OPIUM_UI.TradeMenu:Remove()
-        net.Start("OpiumUI_TradeCancel")
-        net.SendToServer()
         return
     end
 
@@ -81,3 +72,7 @@ concommand.Add("opium_menu", function()
         OPIUM_UI.Menu.Navbar:SetActiveTab("trade")
     end
 end)
+
+
+
+

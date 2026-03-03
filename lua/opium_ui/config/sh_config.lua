@@ -152,7 +152,40 @@ OPIUM_UI.Config = {
         CustomItems = {
             -- Example:
             -- { name = "AK-47", price = 5000, model = "models/weapons/w_rif_ak47.mdl", command = "buy ak47" },
-            -- { name = "Lockpick", price = 1500, model = "models/weapons/w_crowbar.mdl", command = "buy lockpick" },
         },
     },
+    
+    -- ═══════════════════════════════════
+    -- GACHA SYSTEM
+    -- ═══════════════════════════════════
+    Gacha = {
+        -- Rates (Weights) for drops
+        -- To calculate the percentage, the formula is (Weight / TotalWeight) * 100
+        -- Example: (60 / 100) = 60%, (1 / 100) = 1%
+        Rates = {
+            common       = 60,
+            rare         = 25,
+            epic         = 10,
+            legend       = 0.9,
+            transcendent = 0.12
+        },
+        
+        -- Sell prices for cards in the inventory
+        CardSellPrices = {
+            common       = 100, 
+            rare         = 500, 
+            epic         = 2000, 
+            legend       = 8000, 
+            transcendent = 50000
+        }
+    }
 }
+
+-- Prevent data loss when this file is auto-refreshed or re-executed
+if SERVER and OPIUM_UI and OPIUM_UI.ReloadGlobalConfig then
+    OPIUM_UI:ReloadGlobalConfig()
+end
+
+
+
+

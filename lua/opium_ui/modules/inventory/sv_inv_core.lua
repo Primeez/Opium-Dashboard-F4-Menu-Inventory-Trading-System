@@ -34,8 +34,15 @@ function OPIUM_UI:StoreWeapon(ply, class)
         return false
     end
 
+    local inv = self:GetInventory(ply)
+    
+    -- Compter les slots utilisés (par arme unique)
     local maxSlots = cfg.SlotCount or 24
-    if self:GetInventoryCount(ply) >= maxSlots then
+    local currentCount = 0
+    for k, v in pairs(inv) do currentCount = currentCount + 1 end
+    
+    -- Si on n'a pas l'arme et que l'inventaire est plein
+    if not inv[class] and currentCount >= maxSlots then
         if DarkRP and DarkRP.notify then
             DarkRP.notify(ply, 1, 4, "Votre inventaire est plein.")
         end
@@ -48,18 +55,25 @@ function OPIUM_UI:StoreWeapon(ply, class)
     local clip1 = wep:Clip1()
     local clip2 = wep:Clip2()
 
+    -- Seulement mtn on lui retire
     ply:StripWeapon(class)
 
-    local inv = self:GetInventory(ply)
-    inv[class] = {
-        id = class,
-        clip1 = clip1,
-        clip2 = clip2,
-        quantity = 1
-    }
+    if inv[class] then
+        inv[class].quantity = (inv[class].quantity or 1) + 1
+        inv[class].clip1 = clip1
+        inv[class].clip2 = clip2
+    else
+        inv[class] = {
+            id = class,
+            clip1 = clip1,
+            clip2 = clip2,
+            quantity = 1
+        }
+    end
 
     self:SaveInventory(ply)
     self:SyncInventory(ply)
+    
     return true
 end
 
@@ -79,7 +93,12 @@ function OPIUM_UI:EquipWeapon(ply, class)
         if data.clip2 and data.clip2 >= 0 then wep:SetClip2(data.clip2) end
     end
 
-    inv[class] = nil
+    if data.quantity and data.quantity > 1 then
+        data.quantity = data.quantity - 1
+    else
+        inv[class] = nil
+    end
+    
     self:SaveInventory(ply)
     self:SyncInventory(ply)
     return true
@@ -107,6 +126,7 @@ function OPIUM_UI:SyncInventory(ply)
             net.WriteString(class)
             net.WriteInt(data.clip1 or -1, 16)
             net.WriteInt(data.clip2 or -1, 16)
+            net.WriteUInt(data.quantity or 1, 8)
         end
     end
     net.Send(ply)
@@ -121,3 +141,7 @@ end)
 net.Receive("OpiumUI_InvSync", function(_, ply)
     if IsValid(ply) then OPIUM_UI:SyncInventory(ply) end
 end)
+
+
+
+

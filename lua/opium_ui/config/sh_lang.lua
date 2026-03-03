@@ -43,3 +43,7 @@ function OPIUM_UI:SetLanguage(langCode)
         MsgC(Color(255, 100, 100), "[Opium's UI] ", Color(255, 255, 255), "Language '" .. langCode .. "' not found!\n")
     end
 end
+
+
+
+

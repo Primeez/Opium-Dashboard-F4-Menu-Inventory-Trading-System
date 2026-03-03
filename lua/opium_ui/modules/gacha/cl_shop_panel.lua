@@ -103,11 +103,11 @@ function PANEL:BuildCategories()
             end
 
             local nameCol = isSelected and T.AccentGold or T:LerpColor(hf, T.TextDim, T.Text)
-            draw.SimpleText(pnl.CatName, "OpiumUI_Button", w/2, h/2, nameCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(pnl.CatName, "OpiumUI_Small", w/2, h/2, nameCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
 
         btn.DoClick = function(pnl)
-            surface.PlaySound("UI/buttonclick.wav")
+            surface.PlaySound("button_click_opium.wav")
             self.SelectedCategory = pnl.CatID
             self:PopulateItems(pnl.CatID)
         end
@@ -269,7 +269,7 @@ function PANEL:CreateItemCard(item)
 
         -- Item name
         local nameCol = T:LerpColor(hf, T.Text, T.AccentGold)
-        T:DrawTextShadow(pnl.Item.name, "OpiumUI_Button", 20, 20, nameCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        T:DrawTextShadow(pnl.Item.name, "OpiumUI_Small", 20, 20, nameCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 
         -- Price
         local priceText = DarkRP and DarkRP.formatMoney and DarkRP.formatMoney(pnl.Item.price) or ("$" .. pnl.Item.price)
@@ -285,20 +285,20 @@ function PANEL:CreateItemCard(item)
         draw.RoundedBox(6, buyX, buyY, buyW, buyH, buyCol)
         surface.SetDrawColor(T.Success.r, T.Success.g, T.Success.b, 80 + hf * 120)
         surface.DrawOutlinedRect(buyX, buyY, buyW, buyH, 1)
-        draw.SimpleText("ACHETER", "OpiumUI_Tag", buyX + buyW/2, buyY + buyH/2, ColorAlpha(T.Success, 180 + hf * 75), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText("ACHETER", "OpiumUI_Body", buyX + buyW/2, buyY + buyH/2, ColorAlpha(T.Success, 180 + hf * 75), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
         -- Job restriction indicator
         if pnl.Item.allowed then
             local ply = LocalPlayer()
             if IsValid(ply) and not table.HasValue(pnl.Item.allowed, ply:Team()) then
                 draw.RoundedBox(6, 0, 0, w, h, Color(0, 0, 0, 150))
-                T:DrawTextShadow("Metier requis", "OpiumUI_Tag", w/2, h/2, T.Danger, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                T:DrawTextShadow("Metier requis", "OpiumUI_Body", w/2, h/2, T.Danger, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
         end
     end
 
     card.DoClick = function(pnl)
-        surface.PlaySound("UI/buttonclick.wav")
+        surface.PlaySound("button_click_opium.wav")
         if pnl.Item.command and #pnl.Item.command > 0 then
             LocalPlayer():ConCommand("say /" .. pnl.Item.command)
         end
@@ -310,3 +310,7 @@ function PANEL:Paint(w, h)
 end
 
 vgui.Register("OpiumUI_ShopPanel", PANEL, "DPanel")
+
+
+
+

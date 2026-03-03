@@ -30,3 +30,7 @@ AddMaterialsRecursive("materials/opium_ui")
 resource.AddFile("materials/opium_ui/trade/bg_pink_trade.png")
 
 print("[Opium's UI] Auto-added resources to FastDL queue!")
+
+
+
+

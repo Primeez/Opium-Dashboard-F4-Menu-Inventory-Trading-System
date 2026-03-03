@@ -76,3 +76,7 @@ function OPIUM_UI.Anim:Stop(hookName)
         hook.Remove("Think", hookName)
     end
 end
+
+
+
+

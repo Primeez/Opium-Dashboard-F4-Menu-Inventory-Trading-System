@@ -128,7 +128,7 @@ local function OpiumInputPopup(title, desc, default, onConfirm)
         draw.SimpleText("Confirmer", "OpiumUI_Small", w/2, h/2, ColorAlpha(T.AccentGold, 180 + hf * 75), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     confirmBtn.DoClick = function()
-        surface.PlaySound("UI/buttonclick.wav")
+        surface.PlaySound("button_click_opium.wav")
         if onConfirm then onConfirm(entry:GetText()) end
         bg:Remove()
     end
@@ -149,7 +149,7 @@ local function OpiumInputPopup(title, desc, default, onConfirm)
         draw.SimpleText("Annuler", "OpiumUI_Small", w/2, h/2, ColorAlpha(T.TextDim, 150 + hf * 105), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     cancelBtn.DoClick = function()
-        surface.PlaySound("UI/buttonclick.wav")
+        surface.PlaySound("button_click_opium.wav")
         bg:Remove()
     end
 
@@ -458,7 +458,7 @@ function PANEL:Init()
         
         -- Text "Personnage"
         local textColor = T:LerpColor(hf, T.TextDim, T.Text)
-        draw.SimpleText("Personnage", "OpiumUI_Header", w - 45, h/2, textColor, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+        draw.SimpleText("Personnage", "OpiumUI_Small", w - 45, h/2, textColor, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
         
         -- Thick Arrow Triangle to the right
         local ax, ay = w - 20, h/2
@@ -475,7 +475,7 @@ function PANEL:Init()
         })
     end
     self.BtnCosmetics.DoClick = function()
-        surface.PlaySound("UI/buttonclick.wav")
+        surface.PlaySound("button_click_opium.wav")
         if IsValid(self:GetParent()) and self:GetParent().GoToCosmetics then
             self:GetParent():GoToCosmetics()
         else
@@ -608,7 +608,7 @@ function PANEL:Init()
         btn.OnMousePressed = function(pnl, keyCode)
             if keyCode == MOUSE_LEFT then
                 pnl.PressFrac = 1
-                surface.PlaySound("UI/buttonclick.wav")
+                surface.PlaySound("button_click_opium.wav")
                 def.action()
             end
         end
@@ -625,7 +625,7 @@ function PANEL:Init()
         local D = OPIUM_UI.Draw
 
         -- Title
-        draw.SimpleText("Staff en ligne", "OpiumUI_Tag", 8, 6, T.AccentGold, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+        draw.SimpleText("Staff en ligne", "OpiumUI_Body", 8, 6, T.AccentGold, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
 
         -- Separator line under title
         surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 35)
@@ -697,7 +697,7 @@ function PANEL:Think()
             self.StaffScroll:Clear()
             local T = OPIUM_UI.Theme
             local staffFound = false
-            for _, p in ipairs(player.GetHumans()) do
+            for _, p in ipairs(player.GetAll()) do
                 if p:IsSuperAdmin() or p:IsAdmin() then
                     staffFound = true
                     local row = vgui.Create("DPanel", self.StaffScroll)
@@ -796,7 +796,7 @@ function PANEL:Paint(w, h)
     local titleText = "PROFIL DU PERSONNAGE"
     local titleFont = "OpiumUI_InfoTitle"
     local titleX = 30
-    local titleY = 28
+    local titleY = 35
     
     -- Shadow + gold text (left aligned)
     T:DrawTextShadow(titleText, titleFont, titleX, titleY, T.AccentGold, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 2)
@@ -1103,7 +1103,7 @@ function WRAPPER:Init()
             draw.SimpleText("Retour", "OpiumUI_Header", 45, h/2, textColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
         self.CharView.BtnBack.DoClick = function()
-            surface.PlaySound("UI/buttonclick.wav")
+            surface.PlaySound("button_click_opium.wav")
             self.TargetFrac = 0
         end
     end
@@ -1114,13 +1114,16 @@ function WRAPPER:GoToCosmetics()
 end
 
 function WRAPPER:Think()
-    local oldFrac = self.SlideFrac
-    self.SlideFrac = OPIUM_UI.Anim:SmoothLerp(self.SlideFrac, self.TargetFrac, 5) -- Slowed down transition
-    -- Must invalidate layout when animating so the panels actually move
-    if math.abs(self.SlideFrac - oldFrac) > 0.001 then
+    if math.abs(self.SlideFrac - self.TargetFrac) < 0.005 then
+        if self.SlideFrac ~= self.TargetFrac then
+            self.SlideFrac = self.TargetFrac
+            self:InvalidateLayout()
+        end
+    else
+        self.SlideFrac = self.SlideFrac + (self.TargetFrac - self.SlideFrac) * FrameTime() * 8
         self:InvalidateLayout()
     end
-    
+
     -- Clip panels when off-screen to prevent text overflow
     if IsValid(self.InfoView) then
         self.InfoView:SetVisible(self.SlideFrac < 0.98)
@@ -1163,3 +1166,7 @@ function WRAPPER:Paint(w, h)
 end
 
 vgui.Register("OpiumUI_InfoPanel", WRAPPER, "DPanel")
+
+
+
+

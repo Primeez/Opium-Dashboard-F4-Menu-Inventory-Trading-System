@@ -61,7 +61,7 @@ function PANEL:Init()
         local amountText = "x " .. tickets
         
         -- Draw text with Drop Shadow
-        self.T:DrawTextShadow(amountText, "OpiumUI_Domain", iconX + iconSize + 12, h/2, self.T.AccentGold, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 2)
+        self.T:DrawTextShadow(amountText, "OpiumUI_GachaTitle", iconX + iconSize + 12, h/2, self.T.AccentGold, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 2)
     end
 
     -- Update balance dynamically
@@ -72,7 +72,7 @@ function PANEL:Init()
     -- Floating Top Navigation Items
     self.TopNav = vgui.Create("DPanel", self)
     self.TopNav:SetPos(40, 50)
-    self.TopNav:SetSize(ScrW() * 0.4, 40)
+    self.TopNav:SetSize(400, 40) -- Default, overridden in PerformLayout
     self.TopNav:SetZPos(15)
     self.TopNav.Paint = function() end
 
@@ -119,13 +119,15 @@ function PANEL:Init()
         surface.DrawRect(w/2 - lineW/2, h - 2, lineW, 2)
     end
     shopBtn.DoClick = function()
-        surface.PlaySound("UI/buttonclick.wav")
+        surface.PlaySound("button_click_opium.wav")
         if IsValid(OPIUM_UI.ShopPopup) then
             OPIUM_UI.ShopPopup:Remove()
         end
         
+        local T = OPIUM_UI.Theme
+        
         local popup = vgui.Create("DFrame")
-        popup:SetSize(ScrW() * 0.55, ScrH() * 0.65)
+        popup:SetSize(math.max(900, ScrW() * 0.55), math.max(600, ScrH() * 0.65))
         popup:Center()
         popup:SetTitle("")
         popup:SetDraggable(true)
@@ -133,8 +135,17 @@ function PANEL:Init()
         popup:MakePopup()
         popup.Paint = function(pnl, w, h)
             draw.RoundedBox(8, 0, 0, w, h, Color(8, 4, 18, 250))
-            surface.SetDrawColor(self.T.AccentGold.r, self.T.AccentGold.g, self.T.AccentGold.b, 40)
+            if T and T.AccentGold then
+                surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 40)
+            end
             surface.DrawOutlinedRect(0, 0, w, h, 2)
+        end
+        
+        popup.OnKeyCodePressed = function(pnl, code)
+            if code == KEY_ESCAPE then
+                pnl:Remove()
+                gui.HideGameUI()
+            end
         end
         
         -- Custom close button
@@ -241,14 +252,30 @@ function PANEL:Init()
                 T:DrawTextShadow(pct, "OpiumUI_StandardSubHeader", rx + bw - 10, ry + bh/2, ColorAlpha(col, alpha), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
             end
             
-            DrawRateLine(1, "common",       "Commun",       "60%", Color(180, 180, 180))
-            DrawRateLine(2, "rare",         "Rare",         "25%", Color(59, 130, 246))
-            DrawRateLine(3, "epic",         "Épique",       "10%", Color(138, 43, 226))
-            DrawRateLine(4, "legend",       "Légendaire",   "4%",  Color(255, 185, 50))
-            DrawRateLine(5, "transcendent", "Transcendant", "1%",  Color(255, 60, 100))
+            local rates = OPIUM_UI.Config.Gacha and OPIUM_UI.Config.Gacha.Rates or {common=60, rare=25, epic=10, legend=4, transcendent=1}
+            local totalWeight = 0
+            for k,v in pairs(rates) do totalWeight = totalWeight + v end
             
-            T:DrawTextShadow("Garantie : Objet Épique+", "OpiumUI_StandardBody", lx + tw/2, ly + th - 35, ColorAlpha(T.TextDim, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-            T:DrawTextShadow("tous les 10 tirages.", "OpiumUI_StandardBody", lx + tw/2, ly + th - 15, ColorAlpha(T.TextDim, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            local function GetRatePct(rarity)
+                local weight = rates[rarity] or 0
+                if totalWeight == 0 then return "0%" end
+                local pct = (weight / totalWeight) * 100
+                -- Format to 1 decimal place if not a whole number, otherwise no decimals
+                if pct == math.floor(pct) then
+                    return string.format("%d%%", pct)
+                else
+                    return string.format("%.1f%%", pct)
+                end
+            end
+            
+            DrawRateLine(1, "common",       "Commun",       GetRatePct("common"),       Color(180, 180, 180))
+            DrawRateLine(2, "rare",         "Rare",         GetRatePct("rare"),         Color(59, 130, 246))
+            DrawRateLine(3, "epic",         "Épique",       GetRatePct("epic"),         Color(138, 43, 226))
+            DrawRateLine(4, "legend",       "Légendaire",   GetRatePct("legend"),       Color(255, 185, 50))
+            DrawRateLine(5, "transcendent", "Transcendant", GetRatePct("transcendent"), Color(255, 60, 100))
+            
+            T:DrawTextShadow("Garantie : Objet Épique+", "OpiumUI_Small", lx + tw/2, ly + th - 40, ColorAlpha(T.TextDim, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            T:DrawTextShadow("tous les 10 tirages.", "OpiumUI_Small", lx + tw/2, ly + th - 20, ColorAlpha(T.TextDim, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
     end
 
@@ -464,6 +491,7 @@ function PANEL:Init()
         end
 
         btn.Paint = function(pnl, w, h)
+            DisableClipping(true)
             local T = pnl.T
             local time = CurTime()
             local hf = pnl.HoverFrac
@@ -523,9 +551,9 @@ function PANEL:Init()
             local cx = w / 2
             local iconMat = OPIUM_UI.GachaAnim and OPIUM_UI.GachaAnim:GetRarityIcon(pnl.RarityID)
             if iconMat and not iconMat:IsError() then
-                local iconSize = 28 + hf * 4
+                local iconSize = 40 + hf * 6
                 local iconX = cx - iconSize / 2
-                local iconY = sy + 8
+                local iconY = sy - 25
                 local pulse = math.sin(time * 3) * 0.5 + 0.5
                 
                 -- Glow behind icon
@@ -559,6 +587,8 @@ function PANEL:Init()
             -- Right
             surface.DrawLine(sx + sw - 8, sy + sh / 2 - lineLen, sx + sw - 8, sy + sh / 2 + lineLen)
             surface.DrawLine(sx + sw - 10, sy + sh / 2 - lineLen + 3, sx + sw - 10, sy + sh / 2 + lineLen - 3)
+            
+            DisableClipping(false)
         end
 
         return btn
@@ -591,12 +621,20 @@ function PANEL:DoSummon(count)
     -- Check ticket balance locally first
     local tickets = IsValid(LocalPlayer()) and (LocalPlayer().OpiumUI_Tickets or 0) or 0
     if tickets < count then
-        surface.PlaySound("buttons/button10.wav")
+        surface.PlaySound("button_click_opium.wav")
         if DarkRP and DarkRP.notify then
             DarkRP.notify(LocalPlayer(), 1, 4, "Pas assez de Talismans !")
         end
         return
     end
+
+    if self.NextSummon and CurTime() < self.NextSummon then
+        if DarkRP and DarkRP.notify then
+            DarkRP.notify(LocalPlayer(), 1, 4, "Veuillez patienter avant la prochaine invocation.")
+        end
+        return
+    end
+    self.NextSummon = CurTime() + 3
 
     -- Prevent double-clicking during animation
     if self.Summoning then return end
@@ -612,6 +650,12 @@ function PANEL:DoSummon(count)
     net.Start("OpiumUI_GachaSummon")
     net.WriteUInt(count, 8)
     net.SendToServer()
+end
+
+function PANEL:PerformLayout(w, h)
+    if IsValid(self.TopNav) then
+        self.TopNav:SetWide(math.max(400, w * 0.5))
+    end
 end
 
 function PANEL:Paint(w, h)
@@ -673,3 +717,7 @@ net.Receive("OpiumUI_GachaResult", function()
         end
     end
 end)
+
+
+
+

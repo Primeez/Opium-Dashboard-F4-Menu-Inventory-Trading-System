@@ -29,3 +29,7 @@ net.Receive("OpiumUI_InvEquipWeapon", function(_, ply)
     
     OPIUM_UI:EquipWeapon(ply, class)
 end)
+
+
+
+

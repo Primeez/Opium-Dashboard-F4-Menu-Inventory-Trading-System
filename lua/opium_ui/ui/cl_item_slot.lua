@@ -42,6 +42,7 @@ end
 
 function PANEL:OnCursorEntered()
     self.IsHovered = true
+    OPIUM_UI:PlayHoverSound()
 end
 
 function PANEL:OnCursorExited()
@@ -76,7 +77,7 @@ function PANEL:OnMousePressed(keyCode)
     
     -- Regular inventory context menu (only when NOT in trade mode)
     if keyCode == MOUSE_RIGHT or keyCode == MOUSE_LEFT then
-        surface.PlaySound("UI/buttonrolight.wav")
+        surface.PlaySound("button_click_opium.wav")
         
         -- Custom OpiumUI Context Menu
         if IsValid(OPIUM_UI._ContextMenu) then
@@ -138,7 +139,7 @@ function PANEL:OnMousePressed(keyCode)
                 draw.SimpleText(text, "OpiumUI_Small", 15, h/2, ColorAlpha(color, 180 + hf * 75), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             end
             btn.DoClick = function()
-                surface.PlaySound("UI/buttonclick.wav")
+                surface.PlaySound("button_click_opium.wav")
                 onClick()
                 menu:Remove()
             end
@@ -249,7 +250,7 @@ function PANEL:PaintOver(w, h)
             surface.DrawRect(-ex, h + ex - infoBoxH, w + ex*2, 1)
             
             local pName = self.Item.name or "Objet"
-            surface.SetFont("OpiumUI_Tag")
+            surface.SetFont("OpiumUI_Small")
             local maxW = (w + ex*2) - 8
             if surface.GetTextSize(pName) > maxW then
                 local len = string.len(pName)
@@ -263,14 +264,18 @@ function PANEL:PaintOver(w, h)
                 end
             end
             
-            draw.SimpleText(pName, "OpiumUI_Tag", w/2, h + ex - infoBoxH/2, Color(255,255,255, hf * 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(pName, "OpiumUI_Small", w/2, h + ex - infoBoxH/2, Color(255,255,255, hf * 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
         
         -- Quantity
         if self.Item.quantity and self.Item.quantity > 1 then
-            draw.SimpleText("x" .. self.Item.quantity, "OpiumUI_Tag", w + ex - 6, -ex + 10, T.AccentGold, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            draw.SimpleText("x" .. self.Item.quantity, "OpiumUI_Body", w + ex - 6, -ex + 10, T.AccentGold, TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
         end
     end
 end
 
 vgui.Register("OpiumUI_ItemSlot", PANEL, "DPanel")
+
+
+
+

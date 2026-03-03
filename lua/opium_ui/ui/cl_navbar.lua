@@ -20,6 +20,7 @@ function PANEL:AddTab(id, label, icon, panel)
         icon = icon and Material(icon, "smooth mips") or nil,
         panel = panel,
         hoverFrac = 0,
+        badgeCount = 0,
     }
     table.insert(self.Tabs, tab)
 
@@ -51,6 +52,15 @@ end
 
 function PANEL:GetActiveTab()
     return self.ActiveTab
+end
+
+function PANEL:SetTabBadge(id, count)
+    for _, tab in ipairs(self.Tabs) do
+        if tab.id == id then
+            tab.badgeCount = count
+            break
+        end
+    end
 end
 
 function PANEL:Think()
@@ -115,6 +125,7 @@ function PANEL:PerformLayout(w, h)
 end
 
 function PANEL:OnCursorMoved(x, y)
+    local oldHoverTab = self.HoverTab
     self.HoverTab = nil
     for _, tab in ipairs(self.Tabs) do
         if tab.bounds then
@@ -122,6 +133,11 @@ function PANEL:OnCursorMoved(x, y)
             if x >= b.x and x <= b.x + b.w and y >= b.y and y <= b.y + b.h then
                 self.HoverTab = tab.id
                 self:SetCursor("hand")
+                
+                if oldHoverTab ~= self.HoverTab then
+                    OPIUM_UI:PlayHoverSound()
+                end
+                
                 return
             end
         end
@@ -135,7 +151,7 @@ end
 
 function PANEL:OnMousePressed(keyCode)
     if keyCode == MOUSE_LEFT and self.HoverTab then
-        surface.PlaySound("UI/buttonclick.wav")
+        surface.PlaySound("button_click_opium.wav")
         self:SetActiveTab(self.HoverTab)
     end
 end
@@ -155,7 +171,7 @@ function PANEL:PaintOver(w, h)
     D:CircleOutline(w / 2, 55, 44, ColorAlpha(T.AccentGold, haloAlpha * 0.4), 1, 48)
 
     -- Title text
-    T:DrawTextShadow("OPIUM", "OpiumUI_Title", w / 2, 45, T.Accent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 2)
+    T:DrawTextShadow("OPIUM'S", "OpiumUI_Title", w / 2, 45, T.Accent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 2)
     T:DrawTextShadow("Dashboard", "OpiumUI_Small", w / 2, 82, T.AccentGold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 
     -- Small separator line under title
@@ -285,6 +301,24 @@ function PANEL:PaintOver(w, h)
             local diamondPulse = 0.8 + math.sin(time * 2) * 0.2
             D:Diamond(b.x + 10, b.y + b.h / 2, 4, 5, ColorAlpha(T.AccentGold, 200 * diamondPulse))
         end
+        
+        -- Badge (Trade Notifications)
+        -- We sync it dynamically if it's the trade tab
+        if tab.id == "trade" and OPIUM_UI.TradeRequests then
+            tab.badgeCount = #OPIUM_UI.TradeRequests
+        end
+        
+        if tab.badgeCount and tab.badgeCount > 0 then
+            local badgeText = "+" .. tab.badgeCount
+            surface.SetFont("OpiumUI_Small")
+            local bw, bh = surface.GetTextSize(badgeText)
+            local pad = 6
+            local bx = b.x + b.w - bw - pad * 2 - 15
+            local by = b.y + b.h/2 - bh/2
+            
+            draw.RoundedBox(6, bx, by, bw + pad * 2, bh, T.Danger)
+            draw.SimpleText(badgeText, "OpiumUI_Small", bx + pad, by, T.Text, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+        end
 
         -- ═══════════════════════════════════
         -- SEPARATOR between buttons
@@ -318,3 +352,7 @@ function PANEL:PaintOver(w, h)
 end
 
 vgui.Register("OpiumUI_Navbar", PANEL, "DPanel")
+
+
+
+

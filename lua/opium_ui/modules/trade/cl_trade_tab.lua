@@ -46,7 +46,10 @@ function PANEL:Init()
         T:DrawTextShadow("⟐ NOUVELLE DEMANDE D'ÉCHANGE", "OpiumUI_Body", 25, 28, T.AccentGold, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 2)
         
         -- Sender name
-        local senderText = OPIUM_UI.TradeRequestSender:Nick() .. " souhaite échanger avec vous."
+        local senderText = "Utilisateur inconnu souhaite échanger avec vous."
+        if OPIUM_UI.TradeRequests and OPIUM_UI.TradeRequests[1] and IsValid(OPIUM_UI.TradeRequests[1]) then
+            senderText = OPIUM_UI.TradeRequests[1]:Nick() .. " souhaite échanger avec vous."
+        end
         T:DrawTextShadow(senderText, "OpiumUI_Small", 25, 58, T.Text, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
     
@@ -74,9 +77,20 @@ function PANEL:Init()
         T:DrawTextShadow("✓ Accepter", "OpiumUI_Button", w/2, h/2, ColorAlpha(T.Success, 200 + hf * 55), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     btnAccept.DoClick = function()
-        OPIUM_UI.TradeRequestActive = false
-        local sender = OPIUM_UI.TradeRequestSender
-        OPIUM_UI.TradeRequestSender = nil
+        local sender = OPIUM_UI.TradeRequests[1]
+        
+        if #OPIUM_UI.TradeRequests > 0 then
+            table.remove(OPIUM_UI.TradeRequests, 1)
+        end
+        
+        if #OPIUM_UI.TradeRequests == 0 then
+            OPIUM_UI.TradeRequestActive = false
+        end
+        
+        -- Update navbar badge
+        if IsValid(OPIUM_UI.Menu) and IsValid(OPIUM_UI.Menu.Navbar) then
+            OPIUM_UI.Menu.Navbar:SetTabBadge("trade", #OPIUM_UI.TradeRequests)
+        end
         
         net.Start("OpiumUI_TradeAccept")
         net.SendToServer()
@@ -116,8 +130,18 @@ function PANEL:Init()
         T:DrawTextShadow("✕ Refuser", "OpiumUI_Button", w/2, h/2, ColorAlpha(T.Danger, 180 + hf * 75), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     btnDecline.DoClick = function()
-        OPIUM_UI.TradeRequestActive = false
-        OPIUM_UI.TradeRequestSender = nil
+        if #OPIUM_UI.TradeRequests > 0 then
+            table.remove(OPIUM_UI.TradeRequests, 1)
+        end
+        
+        if #OPIUM_UI.TradeRequests == 0 then
+            OPIUM_UI.TradeRequestActive = false
+        end
+        
+        -- Update navbar badge
+        if IsValid(OPIUM_UI.Menu) and IsValid(OPIUM_UI.Menu.Navbar) then
+            OPIUM_UI.Menu.Navbar:SetTabBadge("trade", #OPIUM_UI.TradeRequests)
+        end
         net.Start("OpiumUI_TradeDecline")
         net.SendToServer()
     end
@@ -172,10 +196,18 @@ function PANEL:Think()
         self.Timer = CurTime()
     end
     
-    local showBanner = OPIUM_UI.TradeRequestActive and IsValid(OPIUM_UI.TradeRequestSender)
+    local showBanner = OPIUM_UI.TradeRequestActive and OPIUM_UI.TradeRequests and #OPIUM_UI.TradeRequests > 0 and IsValid(OPIUM_UI.TradeRequests[1])
     if IsValid(self.RequestBanner) and self.RequestBanner:IsVisible() ~= showBanner then
         self.RequestBanner:SetVisible(showBanner)
         self:InvalidateLayout()
+    end
+    
+    -- Cleanup invalid requests
+    if showBanner and not IsValid(OPIUM_UI.TradeRequests[1]) then
+        table.remove(OPIUM_UI.TradeRequests, 1)
+        if #OPIUM_UI.TradeRequests == 0 then
+            OPIUM_UI.TradeRequestActive = false
+        end
     end
 end
 
@@ -185,7 +217,7 @@ function PANEL:RefreshPlayers()
     local localPly = LocalPlayer()
     local found = false
     
-    for _, ply in ipairs(player.GetHumans()) do
+    for _, ply in ipairs(player.GetAll()) do
         if ply ~= localPly then
             found = true
             
@@ -236,7 +268,7 @@ function PANEL:RefreshPlayers()
                         jobColor = job.color or jobColor
                     end
                 end
-                T:DrawTextShadow(jobName, "OpiumUI_Tag", 80, h/2 + 16, ColorAlpha(jobColor, 180), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+                T:DrawTextShadow(jobName, "OpiumUI_Body", 80, h/2 + 16, ColorAlpha(jobColor, 180), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             end
             
             -- Avatar
@@ -246,13 +278,21 @@ function PANEL:RefreshPlayers()
             avatar:SetPlayer(ply, 64)
             
             -- Trade Button
+            OPIUM_UI.TradeWaitingOutbox = OPIUM_UI.TradeWaitingOutbox or {}
+            
             local btnTrade = vgui.Create("DButton", pnl)
             btnTrade:Dock(RIGHT)
             btnTrade:SetWide(190)
             btnTrade:DockMargin(15, 12, 15, 12)
             btnTrade:SetText("")
             btnTrade.HoverFrac = 0
-            btnTrade.IsWaiting = false
+            
+            local isWaiting = false
+            if OPIUM_UI.TradeWaitingOutbox[ply] and CurTime() < OPIUM_UI.TradeWaitingOutbox[ply] then
+                isWaiting = true
+            end
+            btnTrade.IsWaiting = isWaiting
+            
             btnTrade.Paint = function(btn, w, h)
                 local T = self.T
                 btn.HoverFrac = OPIUM_UI.Anim:SmoothLerp(btn.HoverFrac, btn:IsHovered() and 1 or 0, 12)
@@ -283,12 +323,8 @@ function PANEL:RefreshPlayers()
                 net.WriteEntity(ply)
                 net.SendToServer()
                 btnTrade.IsWaiting = true
-                
-                timer.Simple(8, function()
-                    if IsValid(btnTrade) then
-                        btnTrade.IsWaiting = false
-                    end
-                end)
+                OPIUM_UI.TradeWaitingOutbox[ply] = CurTime() + 8
+                -- Managed by TradeWaitingOutbox instead of timer
             end
         end
     end
@@ -306,3 +342,7 @@ function PANEL:RefreshPlayers()
 end
 
 vgui.Register("OpiumUI_TradeTab", PANEL, "DPanel")
+
+
+
+

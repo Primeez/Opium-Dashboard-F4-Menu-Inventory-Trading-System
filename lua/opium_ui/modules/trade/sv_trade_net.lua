@@ -8,7 +8,7 @@ OPIUM_UI.TradeRateLimits = OPIUM_UI.TradeRateLimits or {}
 
 local function CheckRateLimit(ply, action, cooldown)
     if not IsValid(ply) then return false end
-    local key = ply:SteamID64() .. "_" .. action
+    local key = OPIUM_UI:GetPlayerID(ply) .. "_" .. action
     local now = CurTime()
     if OPIUM_UI.TradeRateLimits[key] and now - OPIUM_UI.TradeRateLimits[key] < cooldown then
         return false
@@ -34,7 +34,7 @@ net.Receive("OpiumUI_TradeRequest", function(len, ply)
         return
     end
 
-    OPIUM_UI.TradeRequests[target:SteamID64()] = ply
+    OPIUM_UI.TradeRequests[OPIUM_UI:GetPlayerID(target)] = ply
 
     net.Start("OpiumUI_TradeRequest")
     net.WriteEntity(ply)
@@ -45,19 +45,19 @@ net.Receive("OpiumUI_TradeRequest", function(len, ply)
     if target:IsBot() or OPIUM_UI.TradeAutoAccept then
         timer.Simple(0.5, function()
             if not IsValid(ply) or not IsValid(target) then return end
-            local req = OPIUM_UI.TradeRequests[target:SteamID64()]
+            local req = OPIUM_UI.TradeRequests[OPIUM_UI:GetPlayerID(target)]
             if not IsValid(req) then return end
             
-            OPIUM_UI.TradeRequests[target:SteamID64()] = nil
+            OPIUM_UI.TradeRequests[OPIUM_UI:GetPlayerID(target)] = nil
             if OPIUM_UI:GetTradeSession(ply) or OPIUM_UI:GetTradeSession(target) then return end
             
-            local sessionID = ply:SteamID64()
+            local sessionID = OPIUM_UI:GetPlayerID(ply)
             OPIUM_UI.TradeSessions[sessionID] = {
                 id = sessionID, ply1 = ply, ply2 = target,
                 items1 = {}, items2 = {}, cards1 = {}, cards2 = {},
                 ready1 = false, ready2 = false, timer1 = 0, timer2 = 0
             }
-            OPIUM_UI.TradeSessions[target:SteamID64()] = OPIUM_UI.TradeSessions[sessionID]
+            OPIUM_UI.TradeSessions[OPIUM_UI:GetPlayerID(target)] = OPIUM_UI.TradeSessions[sessionID]
             OPIUM_UI:SyncTradeState(sessionID)
             ply:ChatPrint(target:Nick() .. " a accepté automatiquement (bot/test).")
         end)
@@ -72,35 +72,55 @@ concommand.Add("opium_trade_test", function(ply)
     print("[Opium Trade] Auto-accept: " .. status)
 end)
 
+concommand.Add("opium_bot_trade", function(ply)
+    if not IsValid(ply) or not ply:IsSuperAdmin() then return end
+    
+    local bots = player.GetBots()
+    if #bots == 0 then
+        ply:ChatPrint("Erreur : Aucun bot présent sur le serveur. (Tapez 'bot' dans votre console au préalable)")
+        return
+    end
+    
+    local bot = bots[math.random(#bots)]
+    
+    OPIUM_UI.TradeRequests[OPIUM_UI:GetPlayerID(ply)] = bot
+    
+    net.Start("OpiumUI_TradeRequest")
+    net.WriteEntity(bot)
+    net.Send(ply)
+    
+    ply:ChatPrint("Le bot " .. bot:Nick() .. " vous a envoyé une demande d'échange !")
+end)
+
 net.Receive("OpiumUI_TradeAccept", function(len, ply)
     if not IsValid(ply) or not CheckRateLimit(ply, "trade_accept", 1) then return end
     
-    local initiator = OPIUM_UI.TradeRequests[ply:SteamID64()]
+    local initiator = OPIUM_UI.TradeRequests[OPIUM_UI:GetPlayerID(ply)]
     if not IsValid(initiator) then return end
-    OPIUM_UI.TradeRequests[ply:SteamID64()] = nil
+    OPIUM_UI.TradeRequests[OPIUM_UI:GetPlayerID(ply)] = nil
 
     if OPIUM_UI:GetTradeSession(ply) or OPIUM_UI:GetTradeSession(initiator) then return end
 
-    local sessionID = initiator:SteamID64()
+    local sessionID = OPIUM_UI:GetPlayerID(initiator)
     OPIUM_UI.TradeSessions[sessionID] = {
         id = sessionID, ply1 = initiator, ply2 = ply,
         items1 = {}, items2 = {}, cards1 = {}, cards2 = {},
         ready1 = false, ready2 = false, timer1 = 0, timer2 = 0
     }
-    OPIUM_UI.TradeSessions[ply:SteamID64()] = OPIUM_UI.TradeSessions[sessionID]
+    OPIUM_UI.TradeSessions[OPIUM_UI:GetPlayerID(ply)] = OPIUM_UI.TradeSessions[sessionID]
     OPIUM_UI:SyncTradeState(sessionID)
 end)
 
 net.Receive("OpiumUI_TradeDecline", function(len, ply)
     if not IsValid(ply) or not CheckRateLimit(ply, "trade_decline", 0.5) then return end
     
-    local initiator = OPIUM_UI.TradeRequests[ply:SteamID64()]
+    local initiator = OPIUM_UI.TradeRequests[OPIUM_UI:GetPlayerID(ply)]
     if IsValid(initiator) then
         net.Start("OpiumUI_TradeCancel")
         net.WriteString(ply:Nick() .. " a décliné votre demande.")
         net.Send(initiator)
     end
-    OPIUM_UI.TradeRequests[ply:SteamID64()] = nil
+    OPIUM_UI.TradeRequests[OPIUM_UI:GetPlayerID(ply)] = nil
 end)
 
 net.Receive("OpiumUI_TradeCancel", function(len, ply)
@@ -218,3 +238,7 @@ hook.Add("PlayerDisconnected", "OpiumUI_TradeCleanup", function(ply)
         if string.StartWith(k, sid) then OPIUM_UI.TradeRateLimits[k] = nil end
     end
 end)
+
+
+
+

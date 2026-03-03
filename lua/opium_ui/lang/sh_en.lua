@@ -58,3 +58,7 @@ OPIUM_UI:AddLanguage("en", {
     ["char_apply"]          = "Apply",
     ["char_reset"]          = "Reset",
 })
+
+
+
+

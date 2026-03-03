@@ -23,7 +23,6 @@ local RARITY_RANKS = {
 }
 
 -- Load halftone material for backgrounds
-local halftoneMat = Material("opium_ui/halftone.png", "noclamp smooth")
 local gradUpMat = Material("gui/gradient_up")
 local gradDownMat = Material("gui/gradient_down")
 
@@ -52,7 +51,7 @@ function PANEL:Init()
 
     self.EquippedPanel = vgui.Create("DPanel", self)
     self.EquippedPanel:Dock(LEFT)
-    self.EquippedPanel:SetWide(ScrW() * 0.22) -- Slimmer left panel
+    self.EquippedPanel:SetWide(ScrW() * 0.22)
     self.EquippedPanel:DockMargin(40, 40, 20, 40)
     self.EquippedPanel.Paint = function(pnl, w, h)
         self.T:DrawTextShadow("ARME ACTUELLE", "OpiumUI_Header", w/2, 15, self.T.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
@@ -85,15 +84,6 @@ function PANEL:Init()
         
         -- Dark Background 
         draw.RoundedBox(0, 0, 0, w, h, bgDark)
-        
-        -- Halftone Pattern Overlay
-        if not halftoneMat:IsError() then
-            surface.SetDrawColor(accent.r, accent.g, accent.b, 60)
-            surface.SetMaterial(halftoneMat)
-            local tileW = w / 64
-            local tileH = h / 64
-            surface.DrawTexturedRectUV(0, 0, w, h, 0, 0, tileW, tileH)
-        end
         
         -- Exact thin glowing frame from the image
         surface.SetDrawColor(accent)
@@ -129,10 +119,8 @@ function PANEL:Init()
     end
     
     self.GridOuter.PerformLayout = function(p, w, h)
-        -- Tighter grid block so the entire inventory is smaller
         local gw = ScrW() * 0.28 
         local gh = gw * 0.8 -- Taller than wide, classic grid
-        
         if gh > h - 80 then gh = h - 80 end
         
         self.GridWrapper:SetSize(gw, gh)
@@ -182,7 +170,7 @@ function PANEL:Init()
         draw.SimpleText(arrow, "OpiumUI_Header", w/2, h/2, ColorAlpha(self.T.AccentGold, 180 + hf * 75), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     self.ArrowBtn.DoClick = function()
-        surface.PlaySound("UI/buttonclick.wav")
+        surface.PlaySound("button_click_opium.wav")
         self.ShowingCards = not self.ShowingCards
     end
 
@@ -354,14 +342,6 @@ function PANEL:PopulateEquippedWeapons()
             surface.SetDrawColor(0, 0, 0, 120)
             surface.DrawTexturedRect(0, 0, w, h * 0.5)
             
-            -- Halftone Overlay
-            if not halftoneMat:IsError() then
-                surface.SetDrawColor(OPIUM_UI.Theme.AccentGold.r, OPIUM_UI.Theme.AccentGold.g, OPIUM_UI.Theme.AccentGold.b, 30)
-                surface.SetMaterial(halftoneMat)
-                local tileW = w / 64
-                local tileH = h / 64
-                surface.DrawTexturedRectUV(0, 0, w, h, 0, 0, tileW, tileH)
-            end
 
             -- Render 3D model
             vgui.GetControlTable("DModelPanel").Paint(p, w, h)
@@ -406,7 +386,7 @@ function PANEL:PopulateEquippedWeapons()
         net.Start("OpiumUI_InvStoreWeapon")
         net.WriteString(class)
         net.SendToServer()
-        surface.PlaySound("UI/buttonclick.wav")
+        surface.PlaySound("button_click_opium.wav")
         timer.Simple(0.2, function()
             if IsValid(self) then self:PopulateEquippedWeapons() end
         end)
@@ -471,15 +451,10 @@ function PANEL:PopulateSlots()
         slot:SetSlotIndex(i)
         
         local space = 5
-        -- Outer wrapper total width = ScrW - EquippedPanel width (0.22) - Margins (40 left, 20 right)
         local totalOuter = ScrW() - (ScrW() * 0.22) - 60
-        -- GridWrapper width = Outer width but we locked it to ScrW() * 0.28 in PerformLayout
         local wrapperW = ScrW() * 0.28
-        -- Grid ScrollPanel width = Wrapper - Margins (25 left, 25 right)
         local gridW = wrapperW - 50
-        -- Subtract scrollbar width + extra safe padding
         local safeGridW = gridW - 20
-        
         local w = math.floor((safeGridW - (space * (cols - 1))) / cols)
         
         slot:SetSize(w, w) -- Perfectly square
@@ -599,7 +574,7 @@ function PANEL:PopulateGachaCards()
             draw.RoundedBoxEx(6, 0, 0, w, 4, ColorAlpha(col, 180 + hf * 75), true, true, false, false)
             
             -- Card number
-            draw.SimpleText("#" .. originalIndex, "OpiumUI_Tag", 8, 14, ColorAlpha(self.T.TextDim, 150), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText("#" .. originalIndex, "OpiumUI_Body", 8, 14, ColorAlpha(self.T.TextDim, 150), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             
             -- Rarity icon image (from gacha card_rarity assets)
             local iconMat = pnl.RarityIcon
@@ -614,13 +589,13 @@ function PANEL:PopulateGachaCards()
             
             -- Rarity name (shift up slightly on hover to make room for sell button)
             local nameY = h - 20 - (hf * 15)
-            draw.SimpleText(name, "OpiumUI_Tag", w/2, nameY, ColorAlpha(col, 180 + hf * 75), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(name, "OpiumUI_Body", w/2, nameY, ColorAlpha(col, 180 + hf * 75), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
 
         -- Custom Sell Button (only fully visible on card hover)
         local btnSell = vgui.Create("DButton", cardPanel)
-        btnSell:SetSize(80, 24)
-        btnSell:SetPos(10, 140 - 28)
+        btnSell:SetSize(90, 24)
+        btnSell:SetPos(5, 140 - 28)
         btnSell:SetText("")
         btnSell.HoverFrac = 0
         btnSell.Paint = function(btn, w, h)
@@ -640,12 +615,18 @@ function PANEL:PopulateGachaCards()
             surface.SetDrawColor(self.T.Danger.r, self.T.Danger.g, self.T.Danger.b, alphaOffset * 0.4 + hf * 100)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
 
-            -- Get price from config
-            local cfg = OPIUM_UI.Config.Gacha or {}
-            local prices = cfg.CardSellPrices or { common=100, rare=500, epic=2000, legend=8000, transcendent=50000 }
+            local gachaCfg = OPIUM_UI.Config.Gacha or {}
+            local prices = gachaCfg.CardSellPrices or { common=100, rare=500, epic=2000, legend=8000, transcendent=50000 }
             local price = prices[rarity] or 100
             
-            local priceText = DarkRP and DarkRP.formatMoney and DarkRP.formatMoney(price) or ("$" .. price)
+            local priceText = ""
+            if price >= 1000000 then
+                priceText = "$" .. math.Round(price / 1000000, 1) .. "M"
+            elseif price >= 1000 then
+                priceText = "$" .. math.Round(price / 1000, 1) .. "k"
+            else
+                priceText = DarkRP and DarkRP.formatMoney and DarkRP.formatMoney(price) or ("$" .. price)
+            end
             
             -- Shimmer on hover
             if hf > 0.05 then
@@ -660,7 +641,7 @@ function PANEL:PopulateGachaCards()
         btnSell.OnCursorExited = function(s) cardPanel.ChildHovered = false end
         
         btnSell.DoClick = function()
-            surface.PlaySound("UI/buttonclick.wav")
+            surface.PlaySound("button_click_opium.wav")
             net.Start("OpiumUI_SellGachaCard")
             net.WriteUInt(originalIndex, 16)
             net.SendToServer()
@@ -761,3 +742,7 @@ net.Receive("OpiumUI_SyncGachaCards", function()
 
     hook.Run("OpiumUI_GachaCardsUpdated")
 end)
+
+
+
+

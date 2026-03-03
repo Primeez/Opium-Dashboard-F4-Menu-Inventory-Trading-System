@@ -26,3 +26,7 @@ function PANEL:Paint(w, h)
 end
 
 vgui.Register("OpiumUI_ScrollPanel", PANEL, "DScrollPanel")
+
+
+
+

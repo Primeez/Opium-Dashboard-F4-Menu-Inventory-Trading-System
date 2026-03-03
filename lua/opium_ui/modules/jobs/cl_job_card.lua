@@ -21,8 +21,7 @@ local SHARD_IMAGES = {
     Material("opium_ui/jobs/suguru_job_shard.png", "smooth mips"),
 }
 
--- Halftone pattern (same as inventory "arme actuelle" background)
-local halftoneMat = Material("opium_ui/halftone.png", "noclamp smooth")
+
 
 function PANEL:Init()
     self.T = OPIUM_UI.Theme
@@ -36,12 +35,62 @@ function PANEL:Init()
     self.DistFromCenter = 0
 
     self:SetCursor("hand")
+    
+    self.StarBtn = vgui.Create("DButton", self)
+    self.StarBtn:SetText("")
+    self.StarBtn:SetSize(24, 24)
+    self.StarBtn.IsFavorite = false
+    self.StarBtn.HoverFrac = 0
+    self.StarBtn.Paint = function(pnl, w, h)
+        pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 10)
+        local hf = pnl.HoverFrac
+        
+        local col = pnl.IsFavorite and OPIUM_UI.Theme.AccentGold or Color(150, 150, 150, 150)
+        if hf > 0.01 then
+            col = Color(
+                math.min(col.r + 50 * hf, 255),
+                math.min(col.g + 50 * hf, 255),
+                math.min(col.b + 50 * hf, 255),
+                col.a + 105 * hf
+            )
+        end
+        
+        surface.SetMaterial(Material("icon16/star.png"))
+        surface.SetDrawColor(col)
+        surface.DrawTexturedRect(0, 0, w, h)
+    end
+    self.StarBtn.DoClick = function(pnl)
+        surface.PlaySound("button_click_opium.wav")
+        if not self.Job then return end
+        
+        local savedFavorites = {}
+        local cookieStr = cookie.GetString("opium_ui_job_favorites", "[]")
+        if cookieStr then
+            savedFavorites = util.JSONToTable(cookieStr) or {}
+        end
+        
+        if pnl.IsFavorite then
+            table.RemoveByValue(savedFavorites, self.Job.command)
+            pnl.IsFavorite = false
+        else
+            table.insert(savedFavorites, self.Job.command)
+            pnl.IsFavorite = true
+        end
+        
+        cookie.Set("opium_ui_job_favorites", util.TableToJSON(savedFavorites))
+    end
 end
 
 function PANEL:SetJob(job, teamIndex)
     self.Job = job
     self.TeamIndex = teamIndex
     self.IsCurrentJob = (LocalPlayer():Team() == teamIndex)
+
+    if IsValid(self.StarBtn) and job then
+        local cookieStr = cookie.GetString("opium_ui_job_favorites", "[]")
+        local savedFavorites = util.JSONToTable(cookieStr) or {}
+        self.StarBtn.IsFavorite = table.HasValue(savedFavorites, job.command)
+    end
 
     -- Assign background image (cycle through the 4 available shards)
     local idx = teamIndex or 1
@@ -105,10 +154,15 @@ function PANEL:PerformLayout(w, h)
         self.ModelPanel:SetCamPos(Vector(75, -5, 58))
         self.ModelPanel:SetLookAt(Vector(0, 0, 45))
     end
+    
+    if IsValid(self.StarBtn) then
+        self.StarBtn:SetPos(w - 35, 15)
+    end
 end
 
 function PANEL:OnCursorEntered()
     self.IsHovered = true
+    OPIUM_UI:PlayHoverSound()
 end
 
 function PANEL:OnCursorExited()
@@ -160,69 +214,56 @@ function PANEL:Paint(w, h)
         { x = sx,             y = sy + sh },
     }
 
-    -- ═══════════════════════════════════
-    -- CURSED ENERGY AURA (intensity based on center proximity)
-    -- ═══════════════════════════════════
-    local auraPulse = math.sin(time * 2 + self.CardIndex * 0.8) * 0.3 + 0.7
-    local auraBase = (1 - dist) * 0.6 + hf * 0.4  -- center cards glow more
     local auraCol = self.IsCurrentJob and T.Success or jobColor
 
-    -- Center card subtle 3D Golden Glow / Relief
-    if (1 - dist) > 0.8 then
-        local reliefAlpha = (1 - dist - 0.8) * 5 * 25 -- lower opacity (max 25 instead of 100)
-        draw.NoTexture()
-        surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, reliefAlpha)
-        for layer = 1, 4 do
-            local offset = layer * 2
-            surface.DrawPoly({
-                { x = poly[1].x + offset, y = poly[1].y + offset },
-                { x = poly[2].x + offset, y = poly[2].y + offset },
-                { x = poly[3].x + offset, y = poly[3].y + offset },
-                { x = poly[4].x + offset, y = poly[4].y + offset },
-            })
-        end
-    end
-
-    for layer = 3, 1, -1 do
-        local expand = layer * (3 + hf * 2) * auraPulse
-        local auraAlpha = auraBase * (18 - layer * 4)
-        draw.NoTexture()
-        surface.SetDrawColor(auraCol.r, auraCol.g, auraCol.b, auraAlpha)
-        surface.DrawPoly({
-            { x = poly[1].x - expand, y = poly[1].y - expand },
-            { x = poly[2].x + expand, y = poly[2].y - expand },
-            { x = poly[3].x + expand, y = poly[3].y + expand },
-            { x = poly[4].x - expand, y = poly[4].y + expand },
-        })
-    end
-
     -- ═══════════════════════════════════
-    -- MAIN SHARD FILL
+    -- STENCIL MASK (for perfect polygon clipping)
     -- ═══════════════════════════════════
+    render.ClearStencil()
+    render.SetStencilEnable(true)
+    render.SetStencilWriteMask(255)
+    render.SetStencilTestMask(255)
+    render.SetStencilReferenceValue(1)
+    render.SetStencilCompareFunction(STENCIL_ALWAYS)
+    render.SetStencilPassOperation(STENCIL_REPLACE)
+    render.SetStencilFailOperation(STENCIL_KEEP)
+    render.SetStencilZFailOperation(STENCIL_KEEP)
+
+    -- MAIN SHARD FILL (and stencil mask)
     draw.NoTexture()
     surface.SetDrawColor(12, 6, 24, 240)
     surface.DrawPoly(poly)
 
+    -- Draw inside the stencil
+    render.SetStencilCompareFunction(STENCIL_EQUAL)
+    render.SetStencilPassOperation(STENCIL_KEEP)
+
+    local bb_x, bb_y, bb_w, bb_h = sx, sy, sw + skew, sh
+
     -- ═══════════════════════════════════
     -- SHARD GRADIENT BACKGROUND (job color tinted)
     -- ═══════════════════════════════════
-    local gradSteps = math.floor(sh * 0.5)
-    for row = 0, gradSteps do
-        local frac = row / gradSteps
-        local rowY = sy + row
-        local rowFrac = row / sh
-        local leftX = sx + skew * (1 - rowFrac)
-        local rightX = sx + sw + skew * (1 - rowFrac)
-        local ga = (1 - frac) * 30
-        surface.SetDrawColor(jobColor.r, jobColor.g, jobColor.b, ga)
-        surface.DrawRect(leftX + 1, rowY, rightX - leftX - 2, 1)
+    if self.BgMat and not self.BgMat:IsError() then
+        surface.SetMaterial(self.BgMat)
+        surface.SetDrawColor(255, 255, 255, 80 + hf * 80)
+        surface.DrawTexturedRect(bb_x, bb_y, bb_w, bb_h)
     end
+
+    local gradDown = Material("vgui/gradient_down")
+    surface.SetMaterial(gradDown)
+    surface.SetDrawColor(jobColor.r, jobColor.g, jobColor.b, 60)
+    surface.DrawTexturedRect(bb_x, bb_y, bb_w, bb_h)
+
+    -- Top glass reflection effect
+    local glassHeight = sh * 0.35
+    surface.SetDrawColor(255, 255, 255, 6 + hf * 6)
+    surface.DrawTexturedRect(bb_x, bb_y, bb_w, glassHeight)
 
     -- Subtle decorative pattern (halftone, tiled inside shard)
     if halftoneMat and not halftoneMat:IsError() then
         surface.SetMaterial(halftoneMat)
         surface.SetDrawColor(jobColor.r, jobColor.g, jobColor.b, 15 + hf * 10)
-        surface.DrawTexturedRect(sx, sy, sw, sh)
+        surface.DrawTexturedRect(bb_x, bb_y, bb_w, bb_h)
     end
 
     -- ═══════════════════════════════════
@@ -235,54 +276,66 @@ function PANEL:Paint(w, h)
     -- ═══════════════════════════════════
     -- BOTTOM GRADIENT FADE (dark to readable)
     -- ═══════════════════════════════════
-    local gradStart = sy + sh * 0.45
-    local gradEnd = sy + sh
-    for row = 0, gradEnd - gradStart do
-        local frac = row / (gradEnd - gradStart)
-        local rowY = gradStart + row
-        local rowFrac = (rowY - sy) / sh
-        local leftX = sx + skew * (1 - rowFrac)
-        local rightX = sx + sw + skew * (1 - rowFrac)
-        surface.SetDrawColor(6, 2, 14, frac * frac * 180)
-        surface.DrawRect(leftX + 1, rowY, rightX - leftX - 2, 1)
-    end
+    local gradUp = Material("vgui/gradient_up")
+    local botStart = sy + sh * 0.45
+    local botH = sh * 0.55
+    surface.SetMaterial(gradUp)
+    surface.SetDrawColor(6, 2, 14, 250)
+    surface.DrawTexturedRect(bb_x, botStart, bb_w, botH)
+
+    -- Disable Stencil for borders & overlays
+    render.SetStencilEnable(false)
 
     -- ═══════════════════════════════════
-    -- SHARD BORDER (single clean line)
+    -- SHARD BORDER (clean sharp lines)
     -- ═══════════════════════════════════
-    local borderAlpha = 60 + (1 - dist) * 60 + hf * 80
-    local borderPulse = math.sin(time * 2.5 + self.CardIndex) * 0.15 + 0.85
-
-    surface.SetDrawColor(auraCol.r, auraCol.g, auraCol.b, borderAlpha * borderPulse)
+    local borderAlpha = 60 + hf * 80
+    surface.SetDrawColor(auraCol.r, auraCol.g, auraCol.b, borderAlpha)
     for i = 1, #poly do
         local p1 = poly[i]
         local p2 = poly[i % #poly + 1]
         surface.DrawLine(p1.x, p1.y, p2.x, p2.y)
     end
 
-    -- Top accent (thicker for center cards)
-    local accentThick = (1 - dist) > 0.5 and 3 or 2
-    surface.SetDrawColor(auraCol.r, auraCol.g, auraCol.b, 100 + hf * 155)
-    for t = 0, accentThick - 1 do
-        surface.DrawLine(poly[1].x + 6, poly[1].y + t, poly[2].x - 6, poly[2].y + t)
+    -- Accent corner brackets (top-left, bottom-right style)
+    local bracketLen = 20 + hf * 10
+    local bracketThick = 2
+    surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 80 + hf * 100)
+    
+    -- Top Left Bracket
+    local tl = poly[1]
+    local tr = poly[2]
+    local bl = poly[4]
+    
+    local tl_to_tr_x = (tr.x - tl.x) / sw
+    local tl_to_tr_y = (tr.y - tl.y) / sw
+    local tl_to_bl_x = (bl.x - tl.x) / sh
+    local tl_to_bl_y = (bl.y - tl.y) / sh
+
+    for i = 0, bracketThick - 1 do
+        -- Horizontal part
+        surface.DrawLine(tl.x + tl_to_bl_x * i, tl.y + tl_to_bl_y * i, tl.x + tl_to_bl_x * i + tl_to_tr_x * bracketLen, tl.y + tl_to_bl_y * i + tl_to_tr_y * bracketLen)
+        -- Vertical part
+        surface.DrawLine(tl.x + tl_to_tr_x * i, tl.y + tl_to_tr_y * i, tl.x + tl_to_tr_x * i + tl_to_bl_x * bracketLen, tl.y + tl_to_tr_y * i + tl_to_bl_y * bracketLen)
     end
 
-    -- Gold inner border on hover
-    if hf > 0.05 then
-        local ib = 3
-        surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, hf * 50)
-        local ip = {
-            { x = poly[1].x + ib, y = poly[1].y + ib },
-            { x = poly[2].x - ib, y = poly[2].y + ib },
-            { x = poly[3].x - ib, y = poly[3].y - ib },
-            { x = poly[4].x + ib, y = poly[4].y - ib },
-        }
-        for i = 1, #ip do
-            local p1 = ip[i]
-            local p2 = ip[i % #ip + 1]
-            surface.DrawLine(p1.x, p1.y, p2.x, p2.y)
-        end
+    -- Bottom Right Bracket
+    local br = poly[3]
+    local br_to_bl_x = (bl.x - br.x) / sw
+    local br_to_bl_y = (bl.y - br.y) / sw
+    local br_to_tr_x = (tr.x - br.x) / sh
+    local br_to_tr_y = (tr.y - br.y) / sh
+
+    for i = 0, bracketThick - 1 do
+        -- Horizontal part
+        surface.DrawLine(br.x + br_to_tr_x * i, br.y + br_to_tr_y * i, br.x + br_to_tr_x * i + br_to_bl_x * bracketLen, br.y + br_to_tr_y * i + br_to_bl_y * bracketLen)
+        -- Vertical part
+        surface.DrawLine(br.x + br_to_bl_x * i, br.y + br_to_bl_y * i, br.x + br_to_bl_x * i + br_to_tr_x * bracketLen, br.y + br_to_bl_y * i + br_to_tr_y * bracketLen)
     end
+
+    -- Top accent line
+    surface.SetDrawColor(auraCol.r, auraCol.g, auraCol.b, 50 + hf * 100)
+    surface.DrawLine(tl.x + 4, tl.y + 1, tr.x - 4, tr.y + 1)
 
     -- ═══════════════════════════════════
     -- FLOATING PARTICLES
@@ -347,14 +400,14 @@ function PANEL:Paint(w, h)
     if OPIUM_UI.Config.Jobs.ShowMaxPlayers and job.max and job.max > 0 then
         local count = team.NumPlayers(self.TeamIndex) or 0
         local countY = OPIUM_UI.Config.Jobs.ShowSalary and (infoY + 45) or (infoY + 25)
-        draw.SimpleText(count .. "/" .. job.max, "OpiumUI_Tag", cx, countY,
+        draw.SimpleText(count .. "/" .. job.max, "OpiumUI_Body", cx, countY,
             ColorAlpha(T.TextDim, 120), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 
     -- Current job tag
     if self.IsCurrentJob then
         local tagText = OPIUM_UI:Lang("jobs_current")
-        surface.SetFont("OpiumUI_Tag")
+        surface.SetFont("OpiumUI_Body")
         local tw = surface.GetTextSize(tagText)
         local tagSkew = 2
         local tagX = cx - tw / 2 - 8
@@ -368,7 +421,7 @@ function PANEL:Paint(w, h)
             { x = tagX + tw + 16, y = tagY + 20 },
             { x = tagX, y = tagY + 20 },
         })
-        draw.SimpleText(tagText, "OpiumUI_Tag", cx, tagY + 10,
+        draw.SimpleText(tagText, "OpiumUI_Body", cx, tagY + 10,
             Color(255, 255, 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
 end
@@ -500,7 +553,7 @@ end
 function PANEL:OpenJobConfirmation()
     local job = self.Job
     local teamIdx = self.TeamIndex
-    surface.PlaySound("UI/buttonclick.wav")
+    surface.PlaySound("button_click_opium.wav")
 
     -- Remove any existing confirmation popup
     if IsValid(OPIUM_UI._JobConfirm) then OPIUM_UI._JobConfirm:Remove() end
@@ -522,14 +575,29 @@ function PANEL:OpenJobConfirmation()
     end
 
     -- Main card
+    local cx, cy = sw / 2 - popW / 2, sh / 2 - popH / 2
     local card = vgui.Create("DPanel", bg)
     card:SetSize(popW, popH)
-    card:Center()
+    card:SetPos(cx, cy)
+    card.TargetY = cy
+    card.CurrentY = cy
+    card.Think = function(pnl)
+        if math.abs(pnl.CurrentY - pnl.TargetY) < 0.5 then
+            if pnl.CurrentY ~= pnl.TargetY then 
+                pnl.CurrentY = pnl.TargetY
+                pnl:SetPos(cx, pnl.CurrentY) 
+            end
+            return
+        end
+        pnl.CurrentY = pnl.CurrentY + (pnl.TargetY - pnl.CurrentY) * FrameTime() * 8
+        pnl:SetPos(cx, pnl.CurrentY)
+    end
     card.Paint = function(pnl, w, h)
         local T = OPIUM_UI.Theme
         local time = CurTime()
 
         -- Base
+        draw.RoundedBox(8, 0, 0, w, h, Color(0, 0, 0, 255))
         draw.RoundedBox(8, 0, 0, w, h, Color(T.Background.r, T.Background.g, T.Background.b, 245))
 
         -- Gradient overlay (left to right, accent tinted)
@@ -581,6 +649,93 @@ function PANEL:OpenJobConfirmation()
             if IsValid(ent) then
                 ent:SetAngles(Angle(0, ent:GetAngles().y + 0.5, 0))
             end
+        end
+    end
+    
+    if istable(models) and #models > 1 then
+        local selectorBtn = vgui.Create("DButton", card)
+        selectorBtn:SetSize(32, 32)
+        selectorBtn:SetPos(modelW - 45, 30)
+        selectorBtn:SetText("")
+        selectorBtn.HoverFrac = 0
+        selectorBtn.Paint = function(pnl, w, h)
+            pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 10)
+            local hf = pnl.HoverFrac
+            draw.RoundedBox(4, 0, 0, w, h, Color(0, 0, 0, 100 + hf * 50))
+            if pnl:IsHovered() then
+                surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 255)
+            else
+                surface.SetDrawColor(200, 200, 200, 200)
+            end
+            surface.SetMaterial(Material("icon16/user_suit.png"))
+            surface.DrawTexturedRect(8, 8, 16, 16)
+        end
+        selectorBtn.DoClick = function()
+            surface.PlaySound("button_click_opium.wav")
+            local sH = 100
+            
+            if IsValid(bg.ModelSelectorPanel) then
+                bg.ModelSelectorPanel.IsClosing = true
+                -- Hide behind the main card
+                bg.ModelSelectorPanel.TargetY = cy + popH - sH - 20
+                card.TargetY = cy
+                return
+            end
+
+            card.TargetY = cy - (sH / 2) - 10
+            
+            local spanel = vgui.Create("DPanel", bg)
+            spanel:SetSize(popW, sH)
+            
+            -- Commence en bas, juste derrière le menu principal
+            spanel.CurrentY = cy + popH - sH - 20
+            spanel:SetPos(cx, spanel.CurrentY)
+            spanel:MoveToBack()
+            spanel.TargetY = card.TargetY + popH + 10
+            
+            spanel.Think = function(pnl)
+                if math.abs(pnl.CurrentY - pnl.TargetY) < 0.5 then
+                    if pnl.CurrentY ~= pnl.TargetY then 
+                        pnl.CurrentY = pnl.TargetY
+                        pnl:SetPos(cx, pnl.CurrentY) 
+                    end
+                    if pnl.IsClosing then pnl:Remove() end
+                    return
+                end
+                
+                -- Animation Lerp continue
+                pnl.CurrentY = pnl.CurrentY + (pnl.TargetY - pnl.CurrentY) * FrameTime() * 8
+                pnl:SetPos(cx, pnl.CurrentY)
+            end
+            spanel.Paint = function(pnl, w, h)
+                draw.RoundedBox(8, 0, 0, w, h, Color(T.Background.r, T.Background.g, T.Background.b, 245))
+                surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 40)
+                surface.DrawOutlinedRect(0, 0, w, h, 1)
+            end
+            
+            local scroll = vgui.Create("DScrollPanel", spanel)
+            scroll:Dock(FILL)
+            scroll:DockMargin(10, 10, 10, 10)
+            local sbar = scroll:GetVBar()
+            sbar:SetWide(0)
+            
+            local layout = vgui.Create("DIconLayout", scroll)
+            layout:Dock(FILL)
+            layout:SetSpaceX(8)
+            layout:SetSpaceY(8)
+            
+            for _, m in ipairs(models) do
+                local icon = layout:Add("SpawnIcon")
+                icon:SetSize(64, 64)
+                icon:SetModel(m)
+                icon.DoClick = function()
+                    surface.PlaySound("button_click_opium.wav")
+                    modelPanel:SetModel(m)
+                    card.SelectedModel = m
+                end
+            end
+            
+            bg.ModelSelectorPanel = spanel
         end
     end
 
@@ -735,7 +890,12 @@ function PANEL:OpenJobConfirmation()
         draw.SimpleText("Confirmer", "OpiumUI_Body", w/2, h/2, ColorAlpha(T.AccentGold, 200 + hf * 55), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     confirmBtn.DoClick = function()
-        surface.PlaySound("UI/buttonclick.wav")
+        surface.PlaySound("button_click_opium.wav")
+        -- Save preferred model if selected
+        if card.SelectedModel and DarkRP and DarkRP.setPreferredJobModel then
+            DarkRP.setPreferredJobModel(teamIdx, card.SelectedModel)
+        end
+        
         -- Apply the job
         RunConsoleCommand("darkrp", job.command)
         -- Close popup
@@ -765,7 +925,7 @@ function PANEL:OpenJobConfirmation()
         draw.SimpleText("Annuler", "OpiumUI_Body", w/2, h/2, ColorAlpha(T.TextDim, 150 + hf * 105), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     cancelBtn.DoClick = function()
-        surface.PlaySound("UI/buttonclick.wav")
+        surface.PlaySound("button_click_opium.wav")
         bg:Remove()
     end
 
@@ -773,3 +933,7 @@ function PANEL:OpenJobConfirmation()
 end
 
 vgui.Register("OpiumUI_JobCard", PANEL, "DPanel")
+
+
+
+

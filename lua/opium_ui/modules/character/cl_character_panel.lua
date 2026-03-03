@@ -150,25 +150,27 @@ function PANEL:Init()
         oldPaint(pnl, w, h)
     end
 
-    -- The new dynamic separator panel
     self.Separator = vgui.Create("DPanel", self.ContentArea)
     self.Separator:Dock(LEFT)
-    self.Separator:SetWide(60) -- A bit wider to accommodate rotation
+    self.Separator:SetWide(30)
     self.Separator.Paint = function(pnl, w, h)
-        local time = CurTime()
-        local alpha = 200 + math.sin(time*2)*55
+        local T = OPIUM_UI.Theme
         
-        -- Use white so the original texture color ("JJK_border2_white") is preserved
-        surface.SetDrawColor(255, 255, 255, alpha)
-        surface.SetMaterial(JJK_BORDER)
+        local cx = w / 2
+        local lineH = h * 0.85
+        local startY = (h - lineH) / 2
         
-        local cx, cy = w / 2, h / 2
+        -- Main thin line (static)
+        local alpha = 120
+        surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, alpha)
+        surface.DrawRect(cx - 1, startY, 2, lineH)
         
-        -- Make the bar vertically larger, e.g., 80% of the total height
-        local barHeight = h * 0.8
+        -- Glow (static)
+        surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, alpha * 0.5)
+        surface.DrawRect(cx - 2, startY + lineH * 0.1, 4, lineH * 0.8)
         
-        -- Draw rotated. The texture will be stretched to 'barHeight' width and 'w' height before rotation.
-        surface.DrawTexturedRectRotated(cx, cy, barHeight, w, 90)
+        -- Center Diamond (static)
+        OPIUM_UI.Draw:Diamond(cx, h / 2, 4, 6, ColorAlpha(T.AccentGold, 220))
     end
 
     -- Cosmetics panel (right side)
@@ -187,3 +189,7 @@ function PANEL:Paint(w, h)
 end
 
 vgui.Register("OpiumUI_CharacterPanel", PANEL, "DPanel")
+
+
+
+

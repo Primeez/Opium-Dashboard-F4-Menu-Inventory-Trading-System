@@ -11,12 +11,13 @@ net.Receive("OpiumUI_InvSync", function()
         local class = net.ReadString()
         local clip1 = net.ReadInt(16)
         local clip2 = net.ReadInt(16)
+        local quantity = net.ReadUInt(8)
 
         OPIUM_UI.Inventories[class] = {
             id = class,
             clip1 = clip1,
             clip2 = clip2,
-            quantity = 1
+            quantity = quantity
         }
     end
 
@@ -44,3 +45,7 @@ net.Receive("OpiumUI_SyncGachaCards", function()
 
     hook.Run("OpiumUI_GachaCardsUpdated")
 end)
+
+
+
+
