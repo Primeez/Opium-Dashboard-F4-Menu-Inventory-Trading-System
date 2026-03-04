@@ -41,16 +41,35 @@ function PANEL:Init()
     self.ApplyBtn:SetText("")
     self.ApplyBtn.HoverFrac = 0
     self.ApplyBtn.Paint = function(pnl, w, h)
+        local T = self.T
         pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 15)
         local hf = pnl.HoverFrac
+        local pf = 0
+
+        -- ── Glass card base ──
+        draw.RoundedBox(6, 0, 0, w, h, Color(T.Background.r + 8, T.Background.g + 5, T.Background.b + 12, 210 + hf * 40))
         
-        draw.RoundedBox(6, 0, 0, w, h, ColorAlpha(self.T.Success, 20 + hf * 40))
-        surface.SetDrawColor(self.T.Success.r, self.T.Success.g, self.T.Success.b, 60 + hf * 140)
+        -- Inner light layer (top half, gives glass feel)
+        draw.RoundedBoxEx(6, 0, 0, w, h * 0.45,
+            Color(T.Surface.r, T.Surface.g, T.Surface.b, 30 + hf * 20), true, true, false, false)
+
+        -- ── Animated accent underline (Success color for Apply) ──
+        local lineW = w * (0.3 + hf * 0.5)
+        local lineX = (w - lineW) / 2
+        draw.RoundedBox(1, lineX, h - 2, lineW, 2,
+            ColorAlpha(T.Success, 60 + hf * 180))
+        -- Glow under the line
+        if hf > 0.05 then
+            draw.RoundedBox(2, lineX - 2, h - 4, lineW + 4, 4,
+                ColorAlpha(T.Success, hf * 20))
+        end
+
+        -- ── Border ──
+        surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, 18 + hf * 40)
         surface.DrawOutlinedRect(0, 0, w, h, 1)
-        
-        draw.RoundedBoxEx(6, 0, 0, 4, h, ColorAlpha(self.T.Success, 150 + hf * 105), true, false, true, false)
-        
-        draw.SimpleText("APPLIQUER", "OpiumUI_Body", w/2, h/2 - 1, self.T.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+
+        local labelCol = T:LerpColor(hf, T.TextDim, Color(255, 255, 255))
+        draw.SimpleText("APPLIQUER", "OpiumUI_Small", w/2, h/2 - 1, labelCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     self.ApplyBtn.DoClick = function() self:ApplyChanges() end
 
@@ -61,16 +80,34 @@ function PANEL:Init()
     self.ResetBtn:SetText("")
     self.ResetBtn.HoverFrac = 0
     self.ResetBtn.Paint = function(pnl, w, h)
+        local T = self.T
         pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 15)
         local hf = pnl.HoverFrac
+
+        -- ── Glass card base ──
+        draw.RoundedBox(6, 0, 0, w, h, Color(T.Background.r + 8, T.Background.g + 5, T.Background.b + 12, 210 + hf * 40))
         
-        draw.RoundedBox(6, 0, 0, w, h, ColorAlpha(self.T.Danger, 20 + hf * 40))
-        surface.SetDrawColor(self.T.Danger.r, self.T.Danger.g, self.T.Danger.b, 60 + hf * 140)
+        -- Inner light layer (top half, gives glass feel)
+        draw.RoundedBoxEx(6, 0, 0, w, h * 0.45,
+            Color(T.Surface.r, T.Surface.g, T.Surface.b, 30 + hf * 20), true, true, false, false)
+
+        -- ── Animated accent underline (Danger color for Reset) ──
+        local lineW = w * (0.3 + hf * 0.5)
+        local lineX = (w - lineW) / 2
+        draw.RoundedBox(1, lineX, h - 2, lineW, 2,
+            ColorAlpha(T.Danger, 60 + hf * 180))
+        -- Glow under the line
+        if hf > 0.05 then
+            draw.RoundedBox(2, lineX - 2, h - 4, lineW + 4, 4,
+                ColorAlpha(T.Danger, hf * 20))
+        end
+
+        -- ── Border ──
+        surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, 18 + hf * 40)
         surface.DrawOutlinedRect(0, 0, w, h, 1)
-        
-        draw.RoundedBoxEx(6, 0, 0, 4, h, ColorAlpha(self.T.Danger, 150 + hf * 105), true, false, true, false)
-        
-        draw.SimpleText("RÉINITIALISER", "OpiumUI_Body", w/2, h/2 - 1, self.T.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+
+        local labelCol = T:LerpColor(hf, T.TextDim, Color(255, 255, 255))
+        draw.SimpleText("RÉINITIALISER", "OpiumUI_Small", w/2, h/2 - 1, labelCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     self.ResetBtn.DoClick = function() self:ResetChanges() end
 end
@@ -118,83 +155,104 @@ end
 
 function PANEL:AddSkinSelector(skinCount)
     local container = self:CreateOptionContainer(OPIUM_UI:Lang("char_skin"))
+    local bgMax = skinCount - 1
 
-    local leftBtn = vgui.Create("DButton", container)
-    leftBtn:Dock(LEFT)
-    leftBtn:SetWide(30)
-    leftBtn:SetText("<")
-    leftBtn:SetFont("OpiumUI_Body")
-    leftBtn:SetTextColor(self.T.Text)
-    leftBtn.Paint = function(pnl, w, h)
-        if pnl:IsHovered() then draw.RoundedBox(4, 0, 0, w, h, ColorAlpha(self.T.Accent, 100)) end
-    end
-
-    local rightBtn = vgui.Create("DButton", container)
-    rightBtn:Dock(RIGHT)
-    rightBtn:SetWide(30)
-    rightBtn:SetText(">")
-    rightBtn:SetFont("OpiumUI_Body")
-    rightBtn:SetTextColor(self.T.Text)
-    rightBtn.Paint = function(pnl, w, h)
-        if pnl:IsHovered() then draw.RoundedBox(4, 0, 0, w, h, ColorAlpha(self.T.Accent, 100)) end
-    end
-
-    local currentSkin = 0
+    local currentBg = 0
     if IsValid(self.ModelPanelRef) then
         local ent = self.ModelPanelRef:GetEntity()
         if IsValid(ent) then
-            currentSkin = ent:GetSkin() or 0
+            currentBg = ent:GetSkin() or 0
         end
     end
-    
+
     local valLabel = vgui.Create("DLabel", container)
-    valLabel:Dock(FILL)
-    valLabel:SetText(currentSkin .. " / " .. (skinCount - 1))
+    valLabel:Dock(RIGHT)
+    valLabel:SetWide(60) -- Wider to prevent 3 dots clipping
+    valLabel:SetText(currentBg .. " / " .. bgMax)
     valLabel:SetFont("OpiumUI_Body")
     valLabel:SetTextColor(self.T.AccentGold)
-    valLabel:SetContentAlignment(5)
-    leftBtn.DoClick = function()
-        currentSkin = math.Clamp(currentSkin - 1, 0, skinCount - 1)
-        valLabel:SetText(currentSkin .. " / " .. (skinCount - 1))
-        if IsValid(self.ModelPanelRef) then
-            local ent = self.ModelPanelRef:GetEntity()
-            if IsValid(ent) then ent:SetSkin(currentSkin) end
+    valLabel:SetContentAlignment(6)
+
+    local sliderC = vgui.Create("DPanel", container)
+    sliderC:Dock(FILL)
+    sliderC:DockMargin(10, 10, 10, 10)
+    
+    local isDragging = false
+    local visualFrac = bgMax > 0 and (currentBg / bgMax) or 0
+    
+    local function UpdateBodygroup(frac)
+        visualFrac = frac
+        local newVal = math.Round(frac * bgMax)
+        if newVal ~= currentBg then
+            currentBg = newVal
+            valLabel:SetText(currentBg .. " / " .. bgMax)
+            if IsValid(self.ModelPanelRef) then
+                local ent = self.ModelPanelRef:GetEntity()
+                if IsValid(ent) then ent:SetSkin(currentBg) end
+            end
+            -- Removed sound to prevent spam
         end
-        surface.PlaySound("button_click_opium.wav")
     end
-    rightBtn.DoClick = function()
-        currentSkin = math.Clamp(currentSkin + 1, 0, skinCount - 1)
-        valLabel:SetText(currentSkin .. " / " .. (skinCount - 1))
-        if IsValid(self.ModelPanelRef) then
-            local ent = self.ModelPanelRef:GetEntity()
-            if IsValid(ent) then ent:SetSkin(currentSkin) end
+
+    sliderC.Paint = function(pnl, w, h)
+        local draw = OPIUM_UI.Draw
+        local trackH = 6
+        local trackY = h / 2 - trackH / 2
+        
+        -- Background Track
+        draw:Circle(trackH/2, trackY + trackH/2, trackH/2, Color(10, 8, 15, 200), 16)
+        draw:Circle(w - trackH/2, trackY + trackH/2, trackH/2, Color(10, 8, 15, 200), 16)
+        surface.SetDrawColor(10, 8, 15, 200)
+        surface.DrawRect(trackH/2, trackY, w - trackH, trackH)
+
+        -- Determine Handle Position (Visually fluid)
+        local displayFrac = isDragging and visualFrac or (bgMax > 0 and (currentBg / bgMax) or 0)
+        local handleSpace = w - trackH
+        local handleX = trackH/2 + displayFrac * handleSpace
+
+        -- Active Track (Filled)
+        if displayFrac > 0 then
+            draw:Circle(trackH/2, trackY + trackH/2, trackH/2, self.T.AccentGold, 16)
+            surface.SetDrawColor(self.T.AccentGold)
+            surface.DrawRect(trackH/2, trackY, handleX - trackH/2, trackH)
         end
-        surface.PlaySound("button_click_opium.wav")
+
+        -- Handle (Knob)
+        local knobR = 6
+        local knobCol = (isDragging or pnl:IsHovered()) and color_white or self.T.Text
+        draw:Circle(handleX, h / 2, knobR, knobCol, 24)
+    end
+
+    sliderC.OnMousePressed = function(pnl, btn)
+        if btn == MOUSE_LEFT then
+            if bgMax <= 0 then return end
+            isDragging = true
+            pnl:MouseCapture(true)
+            local x, _ = pnl:CursorPos()
+            local frac = math.Clamp((x - 3) / (pnl:GetWide() - 6), 0, 1)
+            UpdateBodygroup(frac)
+        end
+    end
+
+    sliderC.OnMouseReleased = function(pnl, btn)
+        if btn == MOUSE_LEFT then
+            isDragging = false
+            pnl:MouseCapture(false)
+            -- Snap visual fraction back to exact integer value
+            visualFrac = bgMax > 0 and (currentBg / bgMax) or 0
+        end
+    end
+
+    sliderC.OnCursorMoved = function(pnl, x, y)
+        if isDragging then
+            local frac = math.Clamp((x - 3) / (pnl:GetWide() - 6), 0, 1)
+            UpdateBodygroup(frac)
+        end
     end
 end
 
 function PANEL:AddBodygroupSelector(bgIndex, bgName, bgMax)
     local container = self:CreateOptionContainer(bgName)
-
-    local leftBtn = vgui.Create("DButton", container)
-    leftBtn:Dock(LEFT)
-    leftBtn:SetWide(30)
-    leftBtn:SetText("<")
-    leftBtn:SetFont("OpiumUI_Body")
-    leftBtn:SetTextColor(self.T.Text)
-    leftBtn.Paint = function(pnl, w, h)
-        if pnl:IsHovered() then draw.RoundedBox(4, 0, 0, w, h, ColorAlpha(self.T.Accent, 100)) end
-    end
-
-    local rightBtn = vgui.Create("DButton", container)
-    rightBtn:Dock(RIGHT)
-    rightBtn:SetWide(30)
-    rightBtn:SetText(">")
-    rightBtn:SetFont("OpiumUI_Body")
-    rightBtn:SetTextColor(self.T.Text)
-    rightBtn.Paint = function(pnl, w, h)
-        if pnl:IsHovered() then draw.RoundedBox(4, 0, 0, w, h, ColorAlpha(self.T.Accent, 100)) end
-    end
 
     local currentBg = 0
     if IsValid(self.ModelPanelRef) then
@@ -205,28 +263,88 @@ function PANEL:AddBodygroupSelector(bgIndex, bgName, bgMax)
     end
 
     local valLabel = vgui.Create("DLabel", container)
-    valLabel:Dock(FILL)
+    valLabel:Dock(RIGHT)
+    valLabel:SetWide(60) -- Wider to prevent 3 dots clipping
     valLabel:SetText(currentBg .. " / " .. bgMax)
     valLabel:SetFont("OpiumUI_Body")
     valLabel:SetTextColor(self.T.AccentGold)
-    valLabel:SetContentAlignment(5)
-    leftBtn.DoClick = function()
-        currentBg = math.Clamp(currentBg - 1, 0, bgMax)
-        valLabel:SetText(currentBg .. " / " .. bgMax)
-        if IsValid(self.ModelPanelRef) then
-            local ent = self.ModelPanelRef:GetEntity()
-            if IsValid(ent) then ent:SetBodygroup(bgIndex, currentBg) end
+    valLabel:SetContentAlignment(6)
+
+    local sliderC = vgui.Create("DPanel", container)
+    sliderC:Dock(FILL)
+    sliderC:DockMargin(10, 10, 10, 10)
+    
+    local isDragging = false
+    local visualFrac = bgMax > 0 and (currentBg / bgMax) or 0
+    
+    local function UpdateBodygroup(frac)
+        visualFrac = frac
+        local newVal = math.Round(frac * bgMax)
+        if newVal ~= currentBg then
+            currentBg = newVal
+            valLabel:SetText(currentBg .. " / " .. bgMax)
+            if IsValid(self.ModelPanelRef) then
+                local ent = self.ModelPanelRef:GetEntity()
+                if IsValid(ent) then ent:SetBodygroup(bgIndex, currentBg) end
+            end
+            -- Removed sound to prevent spam
         end
-        surface.PlaySound("button_click_opium.wav")
     end
-    rightBtn.DoClick = function()
-        currentBg = math.Clamp(currentBg + 1, 0, bgMax)
-        valLabel:SetText(currentBg .. " / " .. bgMax)
-        if IsValid(self.ModelPanelRef) then
-            local ent = self.ModelPanelRef:GetEntity()
-            if IsValid(ent) then ent:SetBodygroup(bgIndex, currentBg) end
+
+    sliderC.Paint = function(pnl, w, h)
+        local draw = OPIUM_UI.Draw
+        local trackH = 6
+        local trackY = h / 2 - trackH / 2
+        
+        -- Background Track
+        draw:Circle(trackH/2, trackY + trackH/2, trackH/2, Color(10, 8, 15, 200), 16)
+        draw:Circle(w - trackH/2, trackY + trackH/2, trackH/2, Color(10, 8, 15, 200), 16)
+        surface.SetDrawColor(10, 8, 15, 200)
+        surface.DrawRect(trackH/2, trackY, w - trackH, trackH)
+
+        -- Determine Handle Position (Visually fluid)
+        local displayFrac = isDragging and visualFrac or (bgMax > 0 and (currentBg / bgMax) or 0)
+        local handleSpace = w - trackH
+        local handleX = trackH/2 + displayFrac * handleSpace
+
+        -- Active Track (Filled)
+        if displayFrac > 0 then
+            draw:Circle(trackH/2, trackY + trackH/2, trackH/2, self.T.AccentGold, 16)
+            surface.SetDrawColor(self.T.AccentGold)
+            surface.DrawRect(trackH/2, trackY, handleX - trackH/2, trackH)
         end
-        surface.PlaySound("button_click_opium.wav")
+
+        -- Handle (Knob)
+        local knobR = 6
+        local knobCol = (isDragging or pnl:IsHovered()) and color_white or self.T.Text
+        draw:Circle(handleX, h / 2, knobR, knobCol, 24)
+    end
+
+    sliderC.OnMousePressed = function(pnl, btn)
+        if btn == MOUSE_LEFT then
+            if bgMax <= 0 then return end
+            isDragging = true
+            pnl:MouseCapture(true)
+            local x, _ = pnl:CursorPos()
+            local frac = math.Clamp((x - 3) / (pnl:GetWide() - 6), 0, 1)
+            UpdateBodygroup(frac)
+        end
+    end
+
+    sliderC.OnMouseReleased = function(pnl, btn)
+        if btn == MOUSE_LEFT then
+            isDragging = false
+            pnl:MouseCapture(false)
+            -- Snap visual fraction back to exact integer value
+            visualFrac = bgMax > 0 and (currentBg / bgMax) or 0
+        end
+    end
+
+    sliderC.OnCursorMoved = function(pnl, x, y)
+        if isDragging then
+            local frac = math.Clamp((x - 3) / (pnl:GetWide() - 6), 0, 1)
+            UpdateBodygroup(frac)
+        end
     end
 end
 

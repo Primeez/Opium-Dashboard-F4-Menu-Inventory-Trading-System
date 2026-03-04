@@ -11,6 +11,56 @@ function PANEL:Init()
     self.Tabs = {}
     self.ActiveTab = nil
     self.HoverTab = nil
+
+    -- Social / External Links Buttons
+    local function createNavBtn(matPath, linkKey)
+        local mat = Material(matPath, "smooth mips")
+        local btn = vgui.Create("DButton", self)
+        btn:SetText("")
+        btn:SetSize(48, 48)
+        btn.HoverFrac = 0
+        btn.Paint = function(pnl, w, h)
+            pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 15)
+            
+            -- Stop sub-pixel rendering jitter at the end of animations
+            if pnl.HoverFrac < 0.005 then pnl.HoverFrac = 0 end
+            if pnl.HoverFrac > 0.995 then pnl.HoverFrac = 1 end
+            
+            local time = CurTime()
+            local iconSize = 32 + (pnl.HoverFrac * 6) -- Base 32, scales up to 38 on hover
+            local iconX = w/2 - iconSize/2
+            local iconY = h/2 - iconSize/2
+            
+            if not mat:IsError() then
+                -- Glow effect based on hover
+                if pnl.HoverFrac > 0.05 then
+                    local glowSize = iconSize * 1.5
+                    local glowAlpha = pnl.HoverFrac * 100
+                    surface.SetDrawColor(88, 101, 242, glowAlpha) -- Generic glow
+                    surface.SetMaterial(Material("sprites/light_glow02_add", "smooth"))
+                    surface.DrawTexturedRect(w/2 - glowSize/2, h/2 - glowSize/2, glowSize, glowSize)
+                end
+                
+                -- Actual Icon
+                local col = Color(255, 255, 255, 200 + pnl.HoverFrac * 55)
+                surface.SetDrawColor(col)
+                surface.SetMaterial(mat)
+                surface.DrawTexturedRect(iconX, iconY, iconSize, iconSize)
+            end
+        end
+        btn.DoClick = function()
+            surface.PlaySound("button_click_opium.wav")
+            local link = OPIUM_UI.Config.Branding[linkKey]
+            if link and link ~= "" then
+                gui.OpenURL(link)
+            end
+        end
+        return btn
+    end
+
+    self.DiscordBtn = createNavBtn("opium_ui/discord_ico.png", "DiscordLink")
+    self.SiteBtn = createNavBtn("opium_ui/Internet_opium.png", "SiteLink")
+    self.RulesBtn = createNavBtn("opium_ui/rules_opium.png", "RulesLink")
 end
 
 function PANEL:AddTab(id, label, icon, panel)
@@ -74,12 +124,30 @@ end
 function PANEL:Paint(w, h)
     local T = self.T
     local D = OPIUM_UI.Draw
+    local time = CurTime()
 
-    -- Sidebar gradient background — distinct purple tone
-    D:GradientV(0, 0, w, h, Color(28, 12, 55, 250), Color(14, 6, 28, 252))
+    -- Sidebar background - matching admin panel and job confirmation
+    draw.RoundedBox(0, 0, 0, w, h, Color(0, 0, 0, 250))
+    draw.RoundedBox(0, 0, 0, w, h, Color(T.Background.r, T.Background.g, T.Background.b, 245))
+
+    -- Gradient overlay (left to right, accent tinted)
+    local gradMat = Material("gui/gradient")
+    surface.SetMaterial(gradMat)
+    surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 8)
+    surface.DrawTexturedRect(0, 0, w, h)
+
+    -- Top glass
+    draw.RoundedBoxEx(0, 0, 0, w, h * 0.35,
+        Color(T.Surface.r, T.Surface.g, T.Surface.b, 20), true, true, false, false)
+
+    -- Subtle animated pattern dots in background
+    for i = 1, 12 do
+        local px = (math.sin(time * 0.3 + i * 1.7) * 0.5 + 0.5) * w
+        local py = (math.cos(time * 0.2 + i * 2.3) * 0.5 + 0.5) * h
+        draw.RoundedBox(1, px, py, 2, 2, Color(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 8))
+    end
 
     -- Subtle vertical accent line on right edge
-    local time = CurTime()
     local lineAlpha = 50 + math.sin(time * 1.2) * 15
     surface.SetDrawColor(ColorAlpha(T.Accent, lineAlpha))
     surface.DrawRect(w - 1, 0, 1, h)
@@ -121,6 +189,25 @@ function PANEL:PerformLayout(w, h)
     for i, tab in ipairs(self.Tabs) do
         local y = startY + (i - 1) * (tabHeight + spacing)
         tab.bounds = { x = 8, y = y, w = w - 16, h = tabHeight }
+    end
+
+    -- Position Social Buttons Horizontally at Bottom Center
+    local btnSize = 48
+    local spacing = 10
+    local totalW = (btnSize * 3) + (spacing * 2)
+    local startX = w / 2 - totalW / 2
+    local startY = h - btnSize - 15
+
+    if IsValid(self.SiteBtn) then
+        self.SiteBtn:SetPos(startX, startY)
+    end
+    
+    if IsValid(self.DiscordBtn) then
+        self.DiscordBtn:SetPos(startX + btnSize + spacing, startY)
+    end
+
+    if IsValid(self.RulesBtn) then
+        self.RulesBtn:SetPos(startX + (btnSize * 2) + (spacing * 2), startY)
     end
 end
 
@@ -164,17 +251,75 @@ function PANEL:PaintOver(w, h)
     -- ═══════════════════════════════════
     -- TITLE AREA with halo circle
     -- ═══════════════════════════════════
+    local branding = OPIUM_UI.Config.Branding or { Title = "OPIUM'S", LogoURL = "" }
 
-    -- Subtle halo ring behind title
+    -- Subtle halo ring behind title/logo
     local haloAlpha = 20 + math.sin(time * 0.8) * 8
     D:CircleOutline(w / 2, 55, 38, ColorAlpha(T.Accent, haloAlpha), 1, 48)
     D:CircleOutline(w / 2, 55, 44, ColorAlpha(T.AccentGold, haloAlpha * 0.4), 1, 48)
 
-    -- Title text
-    T:DrawTextShadow("OPIUM'S", "OpiumUI_Title", w / 2, 45, T.Accent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 2)
-    T:DrawTextShadow("Dashboard", "OpiumUI_Small", w / 2, 82, T.AccentGold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    if branding.LogoURL and branding.LogoURL ~= "" then
+        -- Image fetching and caching logic
+        if not OPIUM_UI.LogoCache then OPIUM_UI.LogoCache = {} end
+        
+        if OPIUM_UI.LogoCache.URL ~= branding.LogoURL then
+            OPIUM_UI.LogoCache.URL = branding.LogoURL
+            OPIUM_UI.LogoCache.Mat = nil
+            OPIUM_UI.LogoCache.Fetching = true
+            
+            http.Fetch(branding.LogoURL, function(body, len, headers, code)
+                if code == 200 and len > 0 then
+                    file.CreateDir("opium_ui")
+                    -- Generate a unique filename based on the URL to prevent caching issues
+                    local fileName = "custom_logo_" .. util.CRC(branding.LogoURL) .. ".png"
+                    file.Write("opium_ui/" .. fileName, body)
+                    
+                    -- Use the ../data/ trick to load materials from the data folder in GMod
+                    OPIUM_UI.LogoCache.Mat = Material("../data/opium_ui/" .. fileName, "noclamp smooth")
+                end
+                OPIUM_UI.LogoCache.Fetching = false
+            end, function(err)
+                OPIUM_UI.LogoCache.Fetching = false
+                print("[Opium UI] Logo Fetch Error: ", err)
+            end)
+        end
+        
+        if OPIUM_UI.LogoCache.Mat and not OPIUM_UI.LogoCache.Mat:IsError() then
+            -- Draw Logo
+            surface.SetDrawColor(255, 255, 255, 255)
+            surface.SetMaterial(OPIUM_UI.LogoCache.Mat)
+            
+            -- Keep aspect ratio within a max box of 160x80
+            local mw, mh = 160, 80
+            local iw, ih = OPIUM_UI.LogoCache.Mat:Width(), OPIUM_UI.LogoCache.Mat:Height()
+            local scale = math.min(mw / iw, mh / ih)
+            local dw, dh = iw * scale, ih * scale
+            
+            surface.DrawTexturedRect(w / 2 - dw / 2, 55 - dh / 2, dw, dh)
+        elseif OPIUM_UI.LogoCache.Fetching then
+            -- Loading state
+            T:DrawTextShadow("Chargement...", "OpiumUI_Small", w / 2, 55, T.TextDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        else
+            -- Error / Fallback
+            T:DrawTextShadow("Erreur Logo", "OpiumUI_Small", w / 2, 55, T.Danger, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        end
+    else
+        -- Text rendering (Auto-split if string has a space)
+        local rawTitle = branding.Title or "OPIUM'S"
+        local parts = string.Explode(" ", rawTitle)
+        
+        if #parts > 1 then
+            local p1 = parts[1]
+            table.remove(parts, 1)
+            local p2 = string.Implode(" ", parts)
+            T:DrawTextShadow(p1, "OpiumUI_Title", w / 2, 45, T.Accent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 2)
+            T:DrawTextShadow(p2, "OpiumUI_Small", w / 2, 82, T.AccentGold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        else
+            T:DrawTextShadow(rawTitle, "OpiumUI_Title", w / 2, 60, T.Accent, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 2)
+        end
+    end
 
-    -- Small separator line under title
+    -- Small separator line under title/logo
     local sepW = 80
     local sepX = (w - sepW) / 2
     for col = 0, sepW do
@@ -218,12 +363,11 @@ function PANEL:PaintOver(w, h)
             local barW = 3
             local barPulse = 0.85 + math.sin(time * 2.5) * 0.15
 
-            -- Glow behind accent bar
-            for glow = 1, 3 do
-                local glowAlpha = (4 - glow) * 25 * barPulse
-                surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, glowAlpha)
-                surface.DrawRect(b.x - glow, b.y + 6, barW + glow * 2, b.h - 12)
-            end
+            -- Clean Glow behind accent bar
+            local gradMat = Material("vgui/gradient-l")
+            surface.SetMaterial(gradMat)
+            surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 60 * barPulse)
+            surface.DrawTexturedRect(b.x + barW, b.y + 6, 8, b.h - 12)
 
             -- Solid accent bar
             draw.RoundedBox(2, b.x, b.y + 6, barW, b.h - 12, ColorAlpha(T.AccentGold, 255 * barPulse))

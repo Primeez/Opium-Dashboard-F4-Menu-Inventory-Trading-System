@@ -980,11 +980,20 @@ function PANEL:BuildConfigTab()
         btn.Paint = function(s, w, h)
             s.AnimFrac = OPIUM_UI.Anim:SmoothLerp(s.AnimFrac, s.IsOn and 1 or 0, 15)
             local trackCol = self.T:LerpColor(s.AnimFrac, Color(30, 20, 30), self.T.Success)
-            draw.RoundedBox(h/2, 0, 0, w, h, trackCol)
+            
+            -- Anti-aliased track
+            local rad = h / 2
+            OPIUM_UI.Draw:Circle(rad, rad, rad, trackCol, 32)
+            OPIUM_UI.Draw:Circle(w - rad, rad, rad, trackCol, 32)
+            surface.SetDrawColor(trackCol)
+            surface.DrawRect(rad, 0, w - rad * 2, h)
+
+            -- Anti-aliased knob
             local knobM = 2
-            local knobS = h - knobM*2
-            local knobX = knobM + (w - knobS - knobM*2) * s.AnimFrac
-            draw.RoundedBox(knobS/2, knobX, knobM, knobS, knobS, Color(255, 255, 255))
+            local knobS = h - knobM * 2
+            local knobR = knobS / 2
+            local knobX = knobM + knobR + (w - knobS - knobM * 2) * s.AnimFrac
+            OPIUM_UI.Draw:Circle(knobX, h / 2, knobR, color_white, 32)
         end
     end
 
@@ -1028,8 +1037,8 @@ function PANEL:BuildConfigTab()
             surface.DrawOutlinedRect(0, 0, w, h, 1)
             s:DrawTextEntryText(self.T.Text, self.T.Accent, self.T.Text)
         end
-        entry.OnValueChange = function(s, strVal)
-            local val = tonumber(strVal)
+        entry.OnChange = function(s)
+            local val = tonumber(s:GetValue())
             if val then configTable[key] = val end
         end
     end
@@ -1073,8 +1082,8 @@ function PANEL:BuildConfigTab()
             surface.DrawOutlinedRect(0, 0, w, h, 1)
             s:DrawTextEntryText(self.T.Text, self.T.Accent, self.T.Text)
         end
-        entry.OnValueChange = function(s, strVal)
-            configTable[key] = strVal
+        entry.OnChange = function(s)
+            configTable[key] = s:GetValue()
         end
     end
 
@@ -1083,6 +1092,15 @@ function PANEL:BuildConfigTab()
     -------------------------------------------------
     CreateCategoryTitle("Général")
     CreateTextEntry("Language", self.TempConfig, "Language", "'en' pour Anglais, 'fr' pour Français")
+
+    -------------------------------------------------
+    -- Personnalisation Visuelle
+    -------------------------------------------------
+    CreateCategoryTitle("Personnalisation Visuelle")
+    self.TempConfig.Branding = self.TempConfig.Branding or { Title = "OPIUM'S", LogoURL = "" }
+    local brand = self.TempConfig.Branding
+    CreateTextEntry("Titre du Menu", brand, "Title", "Texte principal en haut à gauche")
+    CreateTextEntry("URL du Logo", brand, "LogoURL", "Lien vers l'image du logo (ex: imgur, se terminant par .png)")
 
     -------------------------------------------------
     -- Modules

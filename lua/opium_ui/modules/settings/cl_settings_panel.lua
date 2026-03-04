@@ -237,15 +237,20 @@ function PANEL:AddToggleOption(title, desc, defaultVal, onChange)
     toggleBtn.Paint = function(pnl, w, h)
         pnl.AnimFrac = OPIUM_UI.Anim:SmoothLerp(pnl.AnimFrac, pnl.IsOn and 1 or 0, 15)
         
-        -- Background track
+        -- Background track (Anti-aliased)
         local trackCol = self.T:LerpColor(pnl.AnimFrac, Color(30, 20, 30), self.T.Accent)
-        draw.RoundedBox(h/2, 0, 0, w, h, trackCol)
+        local rad = h / 2
+        OPIUM_UI.Draw:Circle(rad, rad, rad, trackCol, 32)
+        OPIUM_UI.Draw:Circle(w - rad, rad, rad, trackCol, 32)
+        surface.SetDrawColor(trackCol)
+        surface.DrawRect(rad, 0, w - rad * 2, h)
 
-        -- Knob
+        -- Knob (Anti-aliased)
         local knobM = 4
-        local knobS = h - knobM*2
-        local knobX = knobM + (w - knobS - knobM*2) * pnl.AnimFrac
-        draw.RoundedBox(knobS/2, knobX, knobM, knobS, knobS, Color(255, 255, 255))
+        local knobS = h - knobM * 2
+        local knobR = knobS / 2
+        local knobX = knobM + knobR + (w - knobS - knobM * 2) * pnl.AnimFrac
+        OPIUM_UI.Draw:Circle(knobX, h / 2, knobR, color_white, 32)
     end
 end
 

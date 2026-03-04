@@ -38,26 +38,47 @@ function PANEL:Init()
     
     self.StarBtn = vgui.Create("DButton", self)
     self.StarBtn:SetText("")
-    self.StarBtn:SetSize(24, 24)
+    self.StarBtn:SetSize(48, 48)
+    self.StarBtn:NoClipping(true)
     self.StarBtn.IsFavorite = false
     self.StarBtn.HoverFrac = 0
     self.StarBtn.Paint = function(pnl, w, h)
         pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 10)
+        
+        -- Stop sub-pixel rendering jitter at the end of animations
+        if pnl.HoverFrac < 0.005 then pnl.HoverFrac = 0 end
+        if pnl.HoverFrac > 0.995 then pnl.HoverFrac = 1 end
+        
         local hf = pnl.HoverFrac
         
-        local col = pnl.IsFavorite and OPIUM_UI.Theme.AccentGold or Color(150, 150, 150, 150)
+        local time = CurTime()
+        local iconSize = 32 + (hf * 8) -- Base 32, scales to 40 on hover
+        local cx, cy = w/2, h/2
+        
+        -- Glow Effect
+        if hf > 0.05 then
+            local glowSize = iconSize * 1.8
+            local glowAlpha = hf * 150
+            surface.SetDrawColor(OPIUM_UI.Theme.AccentGold.r, OPIUM_UI.Theme.AccentGold.g, OPIUM_UI.Theme.AccentGold.b, glowAlpha)
+            surface.SetMaterial(Material("sprites/light_glow02_add", "smooth"))
+            surface.DrawTexturedRect(cx - glowSize/2, cy - glowSize/2, glowSize, glowSize)
+        end
+        
+        -- Icon drawing
+        local col = pnl.IsFavorite and OPIUM_UI.Theme.AccentGold or Color(150, 150, 150, 200)
+        local iconSize = 40 + (hf * 8)
         if hf > 0.01 then
             col = Color(
                 math.min(col.r + 50 * hf, 255),
                 math.min(col.g + 50 * hf, 255),
                 math.min(col.b + 50 * hf, 255),
-                col.a + 105 * hf
+                col.a + 55 * hf
             )
         end
         
-        surface.SetMaterial(Material("icon16/star.png"))
+        surface.SetMaterial(Material("opium_ui/fav_opium.png", "noclamp smooth"))
         surface.SetDrawColor(col)
-        surface.DrawTexturedRect(0, 0, w, h)
+        surface.DrawTexturedRect(cx - iconSize/3, cy - iconSize/2, iconSize, iconSize)
     end
     self.StarBtn.DoClick = function(pnl)
         surface.PlaySound("button_click_opium.wav")
@@ -156,7 +177,7 @@ function PANEL:PerformLayout(w, h)
     end
     
     if IsValid(self.StarBtn) then
-        self.StarBtn:SetPos(w - 35, 15)
+        self.StarBtn:SetPos(w - 45, -12) -- Overhangs the right and top edge
     end
 end
 
@@ -232,6 +253,16 @@ function PANEL:Paint(w, h)
     -- MAIN SHARD FILL (and stencil mask)
     draw.NoTexture()
     surface.SetDrawColor(12, 6, 24, 240)
+    surface.DrawPoly(poly)
+
+    -- Base solid color matching confirmation panel
+    surface.SetDrawColor(T.Background.r, T.Background.g, T.Background.b, 245)
+    surface.DrawPoly(poly)
+
+    -- Gradient overlay (vertical or horizontal, adding the aesthetic from the rest of the UI)
+    local gradMat = Material("gui/gradient")
+    surface.SetMaterial(gradMat)
+    surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 8)
     surface.DrawPoly(poly)
 
     -- Draw inside the stencil

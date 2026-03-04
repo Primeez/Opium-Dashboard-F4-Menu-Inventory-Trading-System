@@ -35,7 +35,7 @@ function PANEL:Init()
     self.CatBar = vgui.Create("DPanel", self)
     self.CatBar:Dock(TOP)
     self.CatBar:SetTall(40)
-    self.CatBar:DockMargin(0, 0, 0, 5)
+    self.CatBar:DockMargin(15, 0, 15, 5)
     self.CatBar.Paint = function() end
 
     -- Content scroll area
@@ -306,7 +306,34 @@ function PANEL:CreateItemCard(item)
 end
 
 function PANEL:Paint(w, h)
-    -- Transparent
+    local T = self.T
+    local D = OPIUM_UI.Draw
+    local time = CurTime()
+
+    -- Base background matching the rest of the F4 UI
+    draw.RoundedBox(0, 0, 0, w, h, Color(0, 0, 0, 250))
+    draw.RoundedBox(0, 0, 0, w, h, Color(T.Background.r, T.Background.g, T.Background.b, 245))
+
+    -- Gradient overlay (left to right, accent tinted)
+    local gradMat = Material("gui/gradient")
+    surface.SetMaterial(gradMat)
+    surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 8)
+    surface.DrawTexturedRect(0, 0, w, h)
+
+    -- Top glass reflection
+    draw.RoundedBoxEx(0, 0, 0, w, h * 0.35,
+        Color(T.Surface.r, T.Surface.g, T.Surface.b, 20), true, true, false, false)
+
+    -- Subtle animated pattern dots in background
+    for i = 1, 12 do
+        local px = (math.sin(time * 0.3 + i * 1.7) * 0.5 + 0.5) * w
+        local py = (math.cos(time * 0.2 + i * 2.3) * 0.5 + 0.5) * h
+        draw.RoundedBox(1, px, py, 2, 2, Color(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 15))
+    end
+
+    -- Menu Frame Outline
+    surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, 80)
+    surface.DrawOutlinedRect(0, 0, w, h, 2)
 end
 
 vgui.Register("OpiumUI_ShopPanel", PANEL, "DPanel")

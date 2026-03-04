@@ -90,60 +90,102 @@ function PANEL:Init()
         local T = self.T
         local time = CurTime()
 
-        -- Base void background (Slightly narrower and much more transparent)
-        local bgW = w * 0.85
-        local bgX = (w - bgW) / 2
-        draw.RoundedBox(16, bgX, 10, bgW, h - 20, Color(10, 6, 18, 140))
-
         local cx, cy = w / 2, h * 0.85
 
-        -- Domain / Incantation Circle beneath feet (Perspective projection fake)
-        -- Reduced size to avoid clipping on the sides
-        local ovalW = w * 0.35
-        local ovalH = h * 0.08
-
-        -- Aura rings
+        -- Professional Base Pedestal / Glow
         draw.NoTexture()
-        for i = 1, 3 do
-            local ringScale = 1 + math.sin(time * 2 + i) * 0.1
-            local rw = ovalW * (0.8 + i * 0.1) * ringScale
-            local rh = ovalH * (0.8 + i * 0.1) * ringScale
-            
-            local alpha = (80 - i * 20) + math.sin(time * 3) * 15
-            
+        local pulse = 0.8 + math.sin(time * 2) * 0.2
+        local glowW, glowH = w * 0.4, h * 0.08
+        
+        -- Soft radial glow on the floor (layered polygons)
+        for i = 5, 1, -1 do
+            local alpha = (15 * pulse) / i
             surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, alpha)
-            
-            -- Draw a simple perspective ellipse
             local segments = 32
             local poly = {}
             for s = 0, segments do
                 local a = math.rad((s / segments) * 360)
                 table.insert(poly, {
-                    x = cx + math.cos(a) * rw,
-                    y = cy + math.sin(a) * rh
+                    x = cx + math.cos(a) * glowW * (i/5),
+                    y = cy + math.sin(a) * glowH * (i/5)
                 })
             end
             surface.DrawPoly(poly)
-            
-            -- Ring outline
-            surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, alpha * 1.5)
-            for s = 1, #poly do
-                local p1 = poly[s]
-                local p2 = poly[(s % #poly) + 1]
-                surface.DrawLine(p1.x, p1.y, p2.x, p2.y)
+        end
+
+        -- Clean orbital rings
+        local ovalW = w * 0.35
+        local ovalH = h * 0.06
+        
+        -- Outer rotating dashed ring
+        local segments = 64
+        local tOffset = time * 0.2
+        for s = 0, segments - 1 do
+            if s % 2 == 0 then
+                local a1 = math.rad((s / segments) * 360 + tOffset * 360)
+                local a2 = math.rad(((s + 0.6) / segments) * 360 + tOffset * 360)
+                local p1x, p1y = cx + math.cos(a1) * ovalW, cy + math.sin(a1) * ovalH
+                local p2x, p2y = cx + math.cos(a2) * ovalW, cy + math.sin(a2) * ovalH
+                
+                -- Fade back side of the ring to enhance 3D effect
+                local depth1 = math.sin(a1)
+                local depth2 = math.sin(a2)
+                local depthAlpha = 150 + ((depth1 + depth2) / 2) * 105 -- Range: 45 to 255
+                
+                surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, depthAlpha * 0.8)
+                surface.DrawLine(p1x, p1y, p2x, p2y)
+                
+                -- Slight glow below the line
+                surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, depthAlpha * 0.3)
+                surface.DrawLine(p1x, p1y + 1, p2x, p2y + 1)
             end
         end
 
-        -- Cursed energy rising (particles)
-        surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, 100)
-        for i = 1, 8 do
-            local px = cx + (math.cos(i * 123) * ovalW * 0.7)
-            local pyOffset = (time * 40 + i * 37) % (h * 0.5)
-            local py = cy - pyOffset
-            local pAlpha = 100 * (1 - (pyOffset / (h * 0.5)))
+        -- Inner counter-rotating solid ring
+        local innerW, innerH = ovalW * 0.8, ovalH * 0.8
+        for s = 0, segments - 1 do
+            local a1 = math.rad((s / segments) * 360 - tOffset * 180)
+            local a2 = math.rad(((s + 1) / segments) * 360 - tOffset * 180)
+            local p1x, p1y = cx + math.cos(a1) * innerW, cy + math.sin(a1) * innerH
+            local p2x, p2y = cx + math.cos(a2) * innerW, cy + math.sin(a2) * innerH
+            
+            -- Same depth fading
+            local depth = math.sin((a1 + a2) / 2)
+            local depthAlpha = 150 + depth * 105
+            
+            surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, depthAlpha * 0.8)
+            surface.DrawLine(p1x, p1y, p2x, p2y)
+        end
+        
+        -- Center inner glow
+        local centerW, centerH = ovalW * 0.5, ovalH * 0.5
+        surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 20 * pulse)
+        local polyCenter = {}
+        for s = 0, 32 do
+            local a = math.rad((s / 32) * 360)
+            table.insert(polyCenter, {
+                x = cx + math.cos(a) * centerW,
+                y = cy + math.sin(a) * centerH
+            })
+        end
+        surface.DrawPoly(polyCenter)
+
+        -- Elegant floating particles
+        for i = 1, 10 do
+            local offsetAngle = i * 36 + time * 15
+            local rad = ovalW * 0.85
+            local radH = ovalH * 0.85
+            local px = cx + math.cos(math.rad(offsetAngle)) * rad
+            
+            -- Float up
+            local pyOffset = (time * 40 + i * 20) % (h * 0.6)
+            local py = cy + math.sin(math.rad(offsetAngle)) * radH - pyOffset
+            
+            local pAlpha = 150 * (1 - (pyOffset / (h * 0.6)))
+            local size = 1 + (i % 2)
             
             surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, pAlpha)
-            surface.DrawRect(px, py, 2, math.random(4, 10))
+            surface.DrawRect(px, py, size, size * 2)
         end
 
         -- IMPORTANT: Call the default DModelPanel paint to render the actual 3D character entity over the background

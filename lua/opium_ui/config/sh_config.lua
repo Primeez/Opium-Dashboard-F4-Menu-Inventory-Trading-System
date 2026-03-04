@@ -19,6 +19,22 @@ OPIUM_UI.Config = {
     OpenKey = KEY_F4,
 
     -------------------------------------------------
+    -- BRANDING
+    -------------------------------------------------
+    Branding = {
+        -- Main title text shown in the top left navbar
+        Title = "OPIUM'S",
+        
+        -- If a valid image URL is provided (e.g. Imgur .png), it will replace the text title
+        LogoURL = "",
+
+        -- Social links used by the buttons at the bottom of the navigation bar
+        DiscordLink = "https://discord.gg/yourlink",
+        SiteLink = "https://yourwebsite.com",
+        RulesLink = "https://yourwebsite.com/rules",
+    },
+
+    -------------------------------------------------
     -- MODULES (enable/disable)
     -------------------------------------------------
 

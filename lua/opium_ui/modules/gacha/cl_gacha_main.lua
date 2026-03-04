@@ -36,17 +36,54 @@ function PANEL:Init()
     self.TicketDisplay:SetWide(200)
     self.TicketDisplay:DockMargin(10, 0, 40, 0) -- Margin adjusted for placement
     self.TicketDisplay.Paint = function(pnl, w, h)
-        -- Ticket Icon (JUMBO SIZE)
-        local iconSize = 64
-        local iconX = 0
+        local padY = 8
+        local boxH = h - padY * 2
+        local boxW = w - 20
+        local boxX = 20
+        local boxY = padY
+        local radius = 10
+
+        -- Drop Shadow / Outer glow
+        local time = CurTime()
+        local glowPulse = math.sin(time * 2) * 20
+        surface.SetDrawColor(0, 0, 0, 100 + glowPulse)
+        surface.SetMaterial(glowSpriteMat)
+        surface.DrawTexturedRect(boxX - 10, boxY - 10, boxW + 20, boxH + 20)
+
+        -- Main Box Background
+        draw.RoundedBox(radius, boxX, boxY, boxW, boxH, Color(15, 12, 20, 245))
+
+        -- Inner gradient glow (bottom-up), only covering the lower section
+        local gradH = boxH * 0.7
+        local gradMat = Material("gui/gradient_up")
+        surface.SetMaterial(gradMat)
+        surface.SetDrawColor(self.T.AccentGold.r, self.T.AccentGold.g, self.T.AccentGold.b, 20)
+        surface.DrawTexturedRect(boxX, boxY + boxH - gradH, boxW, gradH)
+
+        -- Subtle modern outline (open top so it blends upwards)
+        surface.SetDrawColor(self.T.AccentGold.r, self.T.AccentGold.g, self.T.AccentGold.b, 60)
+        -- Left
+        surface.DrawLine(boxX, boxY, boxX, boxY + boxH - radius)
+        -- Right
+        surface.DrawLine(boxX + boxW - 1, boxY, boxX + boxW - 1, boxY + boxH - radius)
+        -- Bottom
+        surface.DrawLine(boxX + radius, boxY + boxH - 1, boxX + boxW - radius, boxY + boxH - 1)
+        
+        -- Outline corners (approximate)
+        surface.SetDrawColor(self.T.AccentGold.r, self.T.AccentGold.g, self.T.AccentGold.b, 30)
+        OPIUM_UI.Draw:Diamond(boxX + 2, boxY + boxH - 2, 2, 2, surface.GetDrawColor())
+        OPIUM_UI.Draw:Diamond(boxX + boxW - 2, boxY + boxH - 2, 2, 2, surface.GetDrawColor())
+
+        -- Ticket Icon
+        local iconSize = 48
+        local iconX = boxX + 10
         local iconY = h/2 - iconSize/2
         
         if not ticketMat:IsError() then
             -- Subtle glow behind icon
-            local time = CurTime()
-            local glowAlpha = 100 + math.sin(time * 2) * 40
+            local iconGlowAlpha = 40 + math.sin(time * 2) * 20
             local glowSize = iconSize * 1.5
-            surface.SetDrawColor(self.T.AccentGold.r, self.T.AccentGold.g, self.T.AccentGold.b, glowAlpha)
+            surface.SetDrawColor(self.T.AccentGold.r, self.T.AccentGold.g, self.T.AccentGold.b, iconGlowAlpha)
             surface.SetMaterial(glowSpriteMat)
             surface.DrawTexturedRect(iconX - (glowSize - iconSize)/2, h/2 - glowSize/2, glowSize, glowSize)
             
@@ -56,12 +93,15 @@ function PANEL:Init()
             surface.DrawTexturedRect(iconX, iconY, iconSize, iconSize)
         end
 
-        -- Ticket Amount (x99 style)
+        -- Text Layout
+        local textX = iconX + iconSize + 10
+
+        -- Ticket Amount "x 999"
         local tickets = IsValid(LocalPlayer()) and (LocalPlayer().OpiumUI_Tickets or 0) or 0
-        local amountText = "x " .. tickets
+        local amountText = "x " .. string.Comma(tickets)
         
-        -- Draw text with Drop Shadow
-        self.T:DrawTextShadow(amountText, "OpiumUI_GachaTitle", iconX + iconSize + 12, h/2, self.T.AccentGold, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 2)
+        -- Amount Value
+        self.T:DrawTextShadow(amountText, "OpiumUI_SubHeader", textX, h/2, self.T.AccentGold, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 2)
     end
 
     -- Update balance dynamically
@@ -70,10 +110,10 @@ function PANEL:Init()
     end)
 
     -- Floating Top Navigation Items
-    self.TopNav = vgui.Create("DPanel", self)
-    self.TopNav:SetPos(40, 50)
-    self.TopNav:SetSize(400, 40) -- Default, overridden in PerformLayout
-    self.TopNav:SetZPos(15)
+    self.TopNav = vgui.Create("DPanel", self.TopBar)
+    self.TopNav:Dock(LEFT)
+    self.TopNav:DockMargin(20, 10, 0, 10)
+    self.TopNav:SetWide(400)
     self.TopNav.Paint = function() end
 
     -- Drop Rates Tooltip Button
@@ -134,11 +174,7 @@ function PANEL:Init()
         popup:ShowCloseButton(false)
         popup:MakePopup()
         popup.Paint = function(pnl, w, h)
-            draw.RoundedBox(8, 0, 0, w, h, Color(8, 4, 18, 250))
-            if T and T.AccentGold then
-                surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 40)
-            end
-            surface.DrawOutlinedRect(0, 0, w, h, 2)
+            -- Fully transparent, the OpiumUI_ShopPanel will handle its own background with the full gradient
         end
         
         popup.OnKeyCodePressed = function(pnl, code)
@@ -151,9 +187,10 @@ function PANEL:Init()
         -- Custom close button
         local closeBtn = vgui.Create("DButton", popup)
         closeBtn:SetSize(32, 32)
-        closeBtn:SetPos(popup:GetWide() - 42, 8)
+        closeBtn:SetPos(popup:GetWide() - 47, 35)
         closeBtn:SetText("")
         closeBtn.HoverFrac = 0
+        closeBtn:SetZPos(100)
         closeBtn.Paint = function(pnl, w, h)
             pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 12)
             local hf = pnl.HoverFrac
@@ -176,7 +213,7 @@ function PANEL:Init()
         local shopContent = vgui.Create("OpiumUI_ShopPanel", popup)
         if IsValid(shopContent) then
             shopContent:Dock(FILL)
-            shopContent:DockMargin(10, 10, 10, 10)
+            shopContent:DockMargin(0, 0, 0, 0)
         end
         
         OPIUM_UI.ShopPopup = popup
@@ -504,14 +541,15 @@ function PANEL:Init()
             local sx, sy = (w - sw) / 2, (h - sh) / 2
             
             -- ========== MAIN BODY ==========
-            -- Outer glow
+            -- Outer clean glow (using sprite material instead of duped boxes)
             local glowPulse = math.sin(time * 2.5) * 0.3 + 0.7
             local glowAlpha = (15 + hf * 60) * glowPulse
-            for g = 3, 1, -1 do
-                local gx = g * 3
-                draw.RoundedBox(12 + g, sx - gx, sy - gx, sw + gx * 2, sh + gx * 2,
-                    Color(accent.r, accent.g, accent.b, glowAlpha / g))
-            end
+            surface.SetDrawColor(accent.r, accent.g, accent.b, glowAlpha)
+            surface.SetMaterial(glowSpriteMat)
+            -- the glow material spreads out from the center, so we draw it larger than the button
+            local gsX, gsY = sx - 30, sy - 30
+            local gsW, gsH = sw + 60, sh + 60
+            surface.DrawTexturedRect(gsX, gsY, gsW, gsH)
             
             -- Dark base
             draw.RoundedBox(10, sx, sy, sw, sh, Color(T.Background.r, T.Background.g, T.Background.b, 240))
