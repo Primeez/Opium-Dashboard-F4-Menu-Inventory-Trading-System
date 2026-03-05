@@ -1,7 +1,3 @@
---[[
-    Opium's UI - Gacha Core Server Logic
-]]
-
 if not SERVER then return end
 
 util.AddNetworkString("OpiumUI_GachaSummon")
@@ -9,7 +5,7 @@ util.AddNetworkString("OpiumUI_GachaResult")
 util.AddNetworkString("OpiumUI_SyncGachaCards")
 util.AddNetworkString("OpiumUI_SellGachaCard")
 
-local MAX_CARDS = 20
+local MAX_CARDS = (OPIUM_UI.Config and OPIUM_UI.Config.Gacha and OPIUM_UI.Config.Gacha.MaxCards) or 20
 OPIUM_UI.GachaCooldowns = OPIUM_UI.GachaCooldowns or {}
 
 local function GetTotalWeight()
@@ -50,7 +46,7 @@ function OPIUM_UI:SellGachaCard(ply, index)
         if ply.addMoney then
             ply:addMoney(price)
             if DarkRP and DarkRP.notify then
-                DarkRP.notify(ply, 0, 4, "Vous avez vendu une carte " .. rarity .. " pour " .. DarkRP.formatMoney(price) .. " !")
+                DarkRP.notify(ply, 0, 4, string.format(OPIUM_UI:Lang("gacha_sold_card_msg") or "You sold a %s card for %s!", rarity, DarkRP.formatMoney(price)))
             end
         end
         return true
@@ -81,7 +77,7 @@ function OPIUM_UI:ProcessSummon(ply, count)
     if not self:CanSummonGacha(ply, count) then
         net.Start("OpiumUI_GachaResult"); net.WriteUInt(0, 8); net.WriteString("error_cardlimit"); net.Send(ply)
         if DarkRP and DarkRP.notify then
-            DarkRP.notify(ply, 1, 4, "Collection pleine ! (Max " .. MAX_CARDS .. " cartes)")
+            DarkRP.notify(ply, 1, 4, string.format(OPIUM_UI:Lang("gacha_collection_full_msg") or "Collection full! (Max %s cards)", MAX_CARDS))
         else
             ply:PrintMessage(HUD_PRINTCENTER, "Collection pleine ! (Max " .. MAX_CARDS .. " cartes)")
         end
@@ -91,7 +87,7 @@ function OPIUM_UI:ProcessSummon(ply, count)
     if not self:TakeTickets(ply, count) then
         net.Start("OpiumUI_GachaResult"); net.WriteUInt(0, 8); net.WriteString("error_nomoney"); net.Send(ply)
         if DarkRP and DarkRP.notify then
-            DarkRP.notify(ply, 1, 4, "Pas assez de Talismans !")
+            DarkRP.notify(ply, 1, 4, OPIUM_UI:Lang("gacha_not_enough") or "Not enough Talismans!")
         else
             ply:PrintMessage(HUD_PRINTCENTER, "Pas assez de Talismans !")
         end
@@ -117,7 +113,4 @@ end
 hook.Add("PlayerDisconnected", "OpiumUI_GachaCooldownCleanup", function(ply)
     if IsValid(ply) then OPIUM_UI.GachaCooldowns[ply:SteamID64()] = nil end
 end)
-
-
-
-
+

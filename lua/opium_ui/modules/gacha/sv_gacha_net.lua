@@ -1,7 +1,3 @@
---[[
-    Opium's UI - Gacha Networking Logic
-]]
-
 if not SERVER then return end
 
 net.Receive("OpiumUI_GachaSummon", function(_, ply)
@@ -31,7 +27,4 @@ end)
 net.Receive("OpiumUI_SyncGachaCards", function(_, ply)
     if IsValid(ply) then OPIUM_UI:SyncGachaCards(ply) end
 end)
-
-
-
-
+

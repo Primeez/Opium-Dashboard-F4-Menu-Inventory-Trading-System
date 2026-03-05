@@ -1,13 +1,7 @@
---[[
-    Opium's UI - Data Management (PData)
-    Handles saving and loading player data across sessions.
-]]
-
 if not SERVER then return end
 
 local MAX_CARDS = 20
 
---- Get player's gacha card collection
 function OPIUM_UI:GetGachaCards(ply)
     if not IsValid(ply) then return {} end
     local raw = ply:GetPData("opium_gacha_cards", "")
@@ -20,26 +14,22 @@ function OPIUM_UI:GetGachaCards(ply)
     return {}
 end
 
---- Save gacha cards to PData
 function OPIUM_UI:SaveGachaCards(ply, cards)
     if not IsValid(ply) then return end
     local json = util.TableToJSON(cards)
     ply:SetPData("opium_gacha_cards", json)
 end
 
---- Get card count
 function OPIUM_UI:GetGachaCardCount(ply)
     local cards = self:GetGachaCards(ply)
     return #cards
 end
 
---- Check if player can summon (under 20 cards)
 function OPIUM_UI:CanSummonGacha(ply, count)
     local current = self:GetGachaCardCount(ply)
     return (current + count) <= MAX_CARDS
 end
 
---- Add cards to collection
 function OPIUM_UI:AddGachaCards(ply, newCards)
     local cards = self:GetGachaCards(ply)
     for _, card in ipairs(newCards) do
@@ -52,7 +42,6 @@ function OPIUM_UI:AddGachaCards(ply, newCards)
     self:SaveGachaCards(ply, cards)
 end
 
---- Remove a card from collection by index
 function OPIUM_UI:RemoveGachaCard(ply, index)
     if not IsValid(ply) then return false end
     
@@ -66,15 +55,9 @@ function OPIUM_UI:RemoveGachaCard(ply, index)
         self:SyncGachaCards(ply)
     end
     
-    
     return true
 end
 
--------------------------------------------------
--- INVENTORY STORAGE (PData)
--------------------------------------------------
-
---- Load inventory from PData (Internal, use GetInventory instead)
 local function LoadInventoryFromPData(ply)
     if not IsValid(ply) then return {} end
     local raw = ply:GetPData("opium_inventory", "")
@@ -100,7 +83,6 @@ local function LoadInventoryFromPData(ply)
     return {}
 end
 
---- Save inventory to PData
 function OPIUM_UI:SaveInventory(ply)
     if not IsValid(ply) then return end
     local steamid = ply:SteamID64()
@@ -110,7 +92,6 @@ function OPIUM_UI:SaveInventory(ply)
     ply:SetPData("opium_inventory", json)
 end
 
---- Get a player's inventory
 function OPIUM_UI:GetInventory(ply)
     if not IsValid(ply) then return {} end
     self.Inventories = self.Inventories or {}
@@ -120,7 +101,4 @@ function OPIUM_UI:GetInventory(ply)
     end
     return self.Inventories[steamid]
 end
-
-
-
-
+

@@ -1,13 +1,11 @@
---[[
-    Opium's UI - Main Frame
-    The main menu window with animated open/close
-    Masterclass JJK design with stencils, DrawPoly, and glow effects
-]]
-
 local PANEL = {}
 
--- Load JJK background image
 local bgJJKMat = Material("opium_ui/bg_opium_ui.png", "noclamp smooth")
+local _frameGlowMat = Material("sprites/light_glow02_add", "smooth")
+
+local _frameDimCol = Color(0, 0, 0, 0)
+local _frameGradTop = Color(18, 8, 35, 255)
+local _frameGradBot = Color(5, 2, 12, 255)
 
 function PANEL:Init()
     self.T = OPIUM_UI.Theme
@@ -25,47 +23,38 @@ function PANEL:Init()
     self:SetDraggable(false)
     self:DockPadding(0, 0, 0, 0)
 
-    -- No animation — instant open (avoids NULL panel hook issues)
     self.OpenFrac = 1
 
-    -- Initialize cursed energy particles (reduced count)
     self.Particles = OPIUM_UI.Draw:InitParticles(6)
 
-    -- Navigation bar (left sidebar)
     self.Navbar = vgui.Create("OpiumUI_Navbar", self)
     self.Navbar:Dock(LEFT)
     
-    -- Dynamically scale navbar width: min 180, max 240
     local navW = math.Clamp(menuW * 0.2, 180, 240)
     self.Navbar:SetWide(navW)
 
-    -- Content area
     self.ContentArea = vgui.Create("DPanel", self)
     self.ContentArea:Dock(FILL)
     self.ContentArea:DockMargin(0, 0, 0, 0)
     self.ContentArea.Paint = function() end
 
-    -- Setup tabs
     self:SetupTabs()
 
-    -- Center after everything is created
     self:Center()
     self:MakePopup()
-    self:SetKeyboardInputEnabled(true) -- Doit être à true pour recevoir la touche Echap correctement dans l'UI
+    self:SetKeyboardInputEnabled(true) 
     
     self.NextThinkTime = CurTime()
     self.Think = function(pnl)
         if CurTime() < pnl.NextThinkTime then return end
         pnl.NextThinkTime = CurTime() + 0.1
         
-        -- Option ESCAPE supprimee par requete utilisateur.
     end
 end
 
 function PANEL:SetupTabs()
     local cfg = OPIUM_UI.Config.Modules
 
-    -- Info tab first (default tab)
     if cfg.Info then
         local infoPanel = vgui.Create("OpiumUI_InfoPanel", self.ContentArea)
         infoPanel:Dock(FILL)
@@ -91,25 +80,21 @@ function PANEL:SetupTabs()
         local gachaPanel = vgui.Create("OpiumUI_GachaPanel", self.ContentArea)
         gachaPanel:Dock(FILL)
         gachaPanel:DockMargin(10, 10, 10, 10)
-        self.Navbar:AddTab("gacha", "Invocation / Shop", nil, gachaPanel)
+        self.Navbar:AddTab("gacha", OPIUM_UI:Lang("tab_gacha"), nil, gachaPanel)
     end
     
     if cfg.Trade then
         local tradePanel = vgui.Create("OpiumUI_TradeTab", self.ContentArea)
         tradePanel:Dock(FILL)
         tradePanel:DockMargin(10, 10, 10, 10)
-        self.Navbar:AddTab("trade", "Échanges", nil, tradePanel)
+        self.Navbar:AddTab("trade", OPIUM_UI:Lang("tab_trade"), nil, tradePanel)
     end
 
-    -- Personnage tab moved to Info module
-
-    -- Admin tab moved to Settings panel
-
-    if cfg.Settings ~= false then -- Default to true if not explicitly false
+    if cfg.Settings ~= false then 
         local settingsPanel = vgui.Create("OpiumUI_SettingsPanel", self.ContentArea)
         settingsPanel:Dock(FILL)
         settingsPanel:DockMargin(10, 10, 10, 10)
-        self.Navbar:AddTab("settings", "Paramètres", nil, settingsPanel)
+        self.Navbar:AddTab("settings", OPIUM_UI:Lang("tab_settings"), nil, settingsPanel)
     end
 end
 
@@ -123,7 +108,7 @@ end
 
 function PANEL:OnKeyCodePressed(key)
     if key == KEY_ESCAPE or key == KEY_F4 then
-        -- Ne pas fermer le menu principal si on est en plein échange (fullscreen)
+        
         if IsValid(OPIUM_UI.TradeMenu) then return end
         
         self:AnimClose()
@@ -136,25 +121,16 @@ function PANEL:Paint(w, h)
     local time = CurTime()
     local alpha = self.OpenFrac * 255
 
-    -- ═══════════════════════════════════════════
-    -- 1. DIM OVERLAY (fullscreen darken)
-    -- ═══════════════════════════════════════════
-    draw.RoundedBox(0, -ScrW(), -ScrH(), ScrW() * 3, ScrH() * 3, Color(0, 0, 0, alpha * 0.5))
+    _frameDimCol.a = alpha * 0.5
+    draw.RoundedBox(0, -ScrW(), -ScrH(), ScrW() * 3, ScrH() * 3, _frameDimCol)
 
-
-    -- ═══════════════════════════════════════════
-    -- 2. STENCIL-MASKED BACKGROUND
-    --    Everything inside is clipped to rounded rect
-    -- ═══════════════════════════════════════════
     D:BeginStencil(0, 0, 0, w, h)
 
-    -- Animated vertical gradient background (deep violet → near-black)
     local pulseShift = math.sin(time * 0.4) * 4
-    local colTop = Color(18 + pulseShift, 8, 35 + pulseShift, alpha)
-    local colBot = Color(5, 2, 12, alpha)
-    D:GradientV(0, 0, w, h, colTop, colBot)
+    _frameGradTop.r = 18 + pulseShift; _frameGradTop.b = 35 + pulseShift; _frameGradTop.a = alpha
+    _frameGradBot.a = alpha
+    D:GradientV(0, 0, w, h, _frameGradTop, _frameGradBot)
 
-    -- Cursed energy aura orbs (floating radial glows)
     local navW = 240
     local contentCX = navW + (w - navW) / 2
     local contentCY = h / 2
@@ -170,27 +146,16 @@ function PANEL:Paint(w, h)
         local ay = contentCY + math.cos(time * aura.speedY + i * 1.5) * (h * aura.rangeY)
         local auraAlpha = (3 + math.sin(time * 0.3 + i) * 1.5) * self.OpenFrac
 
-        -- Radial glow: concentric rings fading outward
-        local rings = 12
-        for r = rings, 1, -1 do
-            local frac = r / rings
-            local radius = aura.size * frac
-            local a = auraAlpha * (1 - frac) * (1 - frac)
-            if a > 0.3 then
-                surface.SetDrawColor(aura.color.r, aura.color.g, aura.color.b, a)
-                -- Draw as a soft filled area using horizontal spans
-                for row = -radius, radius, 2 do
-                    local rowFrac = math.abs(row) / radius
-                    local halfW = radius * math.sqrt(math.max(1 - rowFrac * rowFrac, 0))
-                    surface.DrawRect(ax - halfW, ay + row, halfW * 2, 2)
-                end
-            end
+        local glowMat = _frameGlowMat
+        local finalAlpha = auraAlpha * 4 
+        if finalAlpha > 1 then
+            surface.SetMaterial(glowMat)
+            surface.SetDrawColor(aura.color.r, aura.color.g, aura.color.b, finalAlpha)
+            local diam = aura.size * 2
+            surface.DrawTexturedRect(ax - aura.size, ay - aura.size, diam, diam)
         end
     end
 
-    -- ═══════════════════════════════════════════
-    -- 2.5 JJK BACKGROUND IMAGE (subtle overlay)  
-    -- ═══════════════════════════════════════════
     if self.OpenFrac > 0.2 and not bgJJKMat:IsError() then
         local navW = 240
         local bgAlpha = self.OpenFrac * 1
@@ -199,51 +164,79 @@ function PANEL:Paint(w, h)
         surface.DrawTexturedRect(navW, 0, w - navW, h)
     end
 
-    -- ═══════════════════════════════════════════
-    -- 3. SEALING CIRCLES (Gojo Unlimited Void)
-    --    Concentric rotating rings on content area
-    -- ═══════════════════════════════════════════
-    if self.OpenFrac > 0.3 then
+        if not self.VoidRingCache or self.OldW ~= w or self.OldH ~= h then
+            self.OldW, self.OldH = w, h
+            self.VoidRingCache = {
+                { r = math.min(w, h) * 0.12, segs = 64, speed =  0.15, dash = 1.0 },
+                { r = math.min(w, h) * 0.22, segs = 80, speed = -0.10, dash = 0.6 },
+                { r = math.min(w, h) * 0.33, segs = 96, speed =  0.07, dash = 0.5 },
+                { r = math.min(w, h) * 0.44, segs = 112, speed = -0.05, dash = 0.4 },
+                { r = math.min(w, h) * 0.56, segs = 128, speed =  0.03, dash = 0.35 },
+            }
+            
+            for _, ring in ipairs(self.VoidRingCache) do
+                ring.dashLen = math.floor(ring.segs * ring.dash)
+                ring.points = {}
+                for i = 0, ring.segs - 1 do
+                    local a1 = (i / ring.segs) * math.pi * 2
+                    local a2 = ((i + 1) / ring.segs) * math.pi * 2
+                    ring.points[i] = {
+                        c1 = math.cos(a1), s1 = math.sin(a1),
+                        c2 = math.cos(a2), s2 = math.sin(a2)
+                    }
+                end
+                
+                ring.ticks = {}
+                if ring.r > math.min(w, h) * 0.3 then
+                    for ti = 0, 11 do
+                        local ta = (ti / 12) * math.pi * 2
+                        ring.ticks[ti] = { c = math.cos(ta), s = math.sin(ta) }
+                    end
+                end
+            end
+        end
+
         local navW = 240
         local cx = navW + (w - navW) / 2
         local cy = h / 2
         local baseAlpha = self.OpenFrac * 18
 
-        -- Ring definitions: { radius, segments, speed, dashRatio }
-        local rings = {
-            { r = math.min(w, h) * 0.12, segs = 64, speed =  0.15, dash = 1.0 },
-            { r = math.min(w, h) * 0.22, segs = 80, speed = -0.10, dash = 0.6 },
-            { r = math.min(w, h) * 0.33, segs = 96, speed =  0.07, dash = 0.5 },
-            { r = math.min(w, h) * 0.44, segs = 112, speed = -0.05, dash = 0.4 },
-            { r = math.min(w, h) * 0.56, segs = 128, speed =  0.03, dash = 0.35 },
-        }
-
-        for _, ring in ipairs(rings) do
+        for _, ring in ipairs(self.VoidRingCache) do
             local r = ring.r
             local segs = ring.segs
             local rotation = time * ring.speed
-            local dashLen = math.floor(segs * ring.dash)
+            local dashLen = ring.dashLen
+            
+            local cRot = math.cos(rotation)
+            local sRot = math.sin(rotation)
+            local phaseShift = math.floor(rotation * segs)
 
             for i = 0, segs - 1 do
-                -- Dashed pattern: skip some segments
-                local segPhase = (i + math.floor(rotation * segs)) % segs
+                
+                local segPhase = (i + phaseShift) % segs
                 if segPhase < dashLen then
-                    local a1 = (i / segs) * math.pi * 2 + rotation
-                    local a2 = ((i + 1) / segs) * math.pi * 2 + rotation
+                    local pt = ring.points[i]
+                    
+                    local rx1 = pt.c1 * cRot - pt.s1 * sRot
+                    local ry1 = pt.s1 * cRot + pt.c1 * sRot
+                    local rx2 = pt.c2 * cRot - pt.s2 * sRot
+                    local ry2 = pt.s2 * cRot + pt.c2 * sRot
 
-                    local x1 = cx + math.cos(a1) * r
-                    local y1 = cy + math.sin(a1) * r
-                    local x2 = cx + math.cos(a2) * r
-                    local y2 = cy + math.sin(a2) * r
+                    local x1 = cx + rx1 * r
+                    local y1 = cy + ry1 * r
+                    local x2 = cx + rx2 * r
+                    local y2 = cy + ry2 * r
 
-                    -- Edge fade
-                    local distFromEdge = math.min(
-                        math.min(x1 - navW, w - x1),
-                        math.min(y1, h - y1)
-                    )
-                    local fade = math.Clamp(distFromEdge / 80, 0, 1)
+                    local distX = x1 - navW
+                    if w - x1 < distX then distX = w - x1 end
+                    local distY = y1
+                    if h - y1 < distY then distY = h - y1 end
+                    
+                    local minEdge = distX < distY and distX or distY
+                    local fade = minEdge / 80
+                    if fade > 1 then fade = 1 elseif fade < 0 then fade = 0 end
+
                     local a = baseAlpha * fade
-
                     if a > 0.5 then
                         surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, a)
                         surface.DrawLine(x1, y1, x2, y2)
@@ -251,21 +244,32 @@ function PANEL:Paint(w, h)
                 end
             end
 
-            -- Small tick marks on outer rings
-            if ring.r > math.min(w, h) * 0.3 then
-                local tickCount = 12
-                for ti = 0, tickCount - 1 do
-                    local ta = (ti / tickCount) * math.pi * 2 + rotation * 2
-                    local tx1 = cx + math.cos(ta) * (r - 4)
-                    local ty1 = cy + math.sin(ta) * (r - 4)
-                    local tx2 = cx + math.cos(ta) * (r + 4)
-                    local ty2 = cy + math.sin(ta) * (r + 4)
+            if #ring.ticks > 0 then
+                local tRot = rotation * 2
+                local ctRot = math.cos(tRot)
+                local stRot = math.sin(tRot)
+                
+                local rInner = r - 4
+                local rOuter = r + 4
+                
+                for ti = 0, 11 do
+                    local pt = ring.ticks[ti]
+                    local rx1 = pt.c * ctRot - pt.s * stRot
+                    local ry1 = pt.s * ctRot + pt.c * stRot
+                    
+                    local tx1 = cx + rx1 * rInner
+                    local ty1 = cy + ry1 * rInner
+                    local tx2 = cx + rx1 * rOuter
+                    local ty2 = cy + ry1 * rOuter
 
-                    local distFromEdge = math.min(
-                        math.min(tx1 - navW, w - tx1),
-                        math.min(ty1, h - ty1)
-                    )
-                    local fade = math.Clamp(distFromEdge / 80, 0, 1)
+                    local distX = tx1 - navW
+                    if w - tx1 < distX then distX = w - tx1 end
+                    local distY = ty1
+                    if h - ty1 < distY then distY = h - ty1 end
+                    
+                    local minEdge = distX < distY and distX or distY
+                    local fade = minEdge / 80
+                    if fade > 1 then fade = 1 elseif fade < 0 then fade = 0 end
 
                     if fade > 0.05 then
                         surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, baseAlpha * fade * 0.7)
@@ -274,40 +278,30 @@ function PANEL:Paint(w, h)
                 end
             end
         end
-    end
 
     D:EndStencil()
 
-    -- ═══════════════════════════════════════════
-    -- 4. MULTI-LAYER GLOWING BORDER
-    -- ═══════════════════════════════════════════
     if self.OpenFrac > 0.4 then
         local glowIntensity = (self.OpenFrac - 0.4) / 0.6
         local pulse = 0.7 + math.sin(time * 1.5) * 0.3
 
-        -- Purple glow layers
         D:GlowBorder(0, 0, w, h, 0, T.Accent, 4, glowIntensity * pulse)
 
-        -- Gold accent glow (subtler, offset phase)
         local goldPulse = 0.5 + math.sin(time * 1.5 + math.pi) * 0.5
         D:GlowBorder(0, 0, w, h, 0, T.AccentGold, 2, glowIntensity * goldPulse * 0.3)
 
-        -- Inner frame border (crisp, full edges)
         local borderAlpha = glowIntensity * 80
         local borderColor = ColorAlpha(T.Accent, borderAlpha)
 
         surface.SetDrawColor(borderColor)
-        -- Top & bottom
+        
         surface.DrawRect(0, 0, w, 1)
         surface.DrawRect(0, h - 1, w, 1)
-        -- Left & right
+        
         surface.DrawRect(0, 0, 1, h)
         surface.DrawRect(w - 1, 0, 1, h)
     end
 
-    -- ═══════════════════════════════════════════
-    -- 5. CORNER DIAMOND ORNAMENTS
-    -- ═══════════════════════════════════════════
     if self.OpenFrac > 0.6 then
         local ornAlpha = (self.OpenFrac - 0.6) / 0.4
         local ornSize = 6
@@ -315,13 +309,11 @@ function PANEL:Paint(w, h)
         local ornPulse = ornAlpha * (0.8 + math.sin(time * 2) * 0.2)
         local ornColor = ColorAlpha(T.AccentGold, ornPulse * 180)
 
-        -- Four corners
         D:Diamond(ornInset, ornInset, ornSize, ornSize, ornColor)
         D:Diamond(w - ornInset, ornInset, ornSize, ornSize, ornColor)
         D:Diamond(ornInset, h - ornInset, ornSize, ornSize, ornColor)
         D:Diamond(w - ornInset, h - ornInset, ornSize, ornSize, ornColor)
 
-        -- Subtle diamond outlines (larger, behind)
         local outlineColor = ColorAlpha(T.Accent, ornPulse * 60)
         D:DiamondOutline(ornInset, ornInset, ornSize * 2, ornSize * 2, outlineColor, 1)
         D:DiamondOutline(w - ornInset, ornInset, ornSize * 2, ornSize * 2, outlineColor, 1)
@@ -329,18 +321,10 @@ function PANEL:Paint(w, h)
         D:DiamondOutline(w - ornInset, h - ornInset, ornSize * 2, ornSize * 2, outlineColor, 1)
     end
 
-    -- ═══════════════════════════════════════════
-    -- 6. CURSED ENERGY FLOATING PARTICLES
-    -- ═══════════════════════════════════════════
     if self.OpenFrac > 0.5 and self.Particles then
         D:DrawParticles(self.Particles, 0, 0, w, h, T.Accent)
     end
 end
 
--- Retrait de OnKeyCodePressed qui bloquait le F4 natif
-
 vgui.Register("OpiumUI_Frame", PANEL, "DFrame")
-
-
-
-
+

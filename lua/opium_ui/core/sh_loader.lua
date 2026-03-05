@@ -1,11 +1,3 @@
---[[
-    Opium's UI - Smart Autoloader
-    Automatically loads files based on their prefix:
-      sv_ = server only
-      cl_ = client only
-      sh_ = shared (both)
-]]
-
 function OpiumUI_LoadFile(path)
     local prefix = string.sub(string.GetFileFromFilename(path), 1, 3)
 
@@ -19,7 +11,7 @@ function OpiumUI_LoadFile(path)
         else
             include(path)
         end
-    else -- sh_ or anything else = shared
+    else 
         if SERVER then
             AddCSLuaFile(path)
         end
@@ -30,7 +22,6 @@ end
 function OpiumUI_LoadDirectory(dir)
     local files, dirs = file.Find(dir .. "/*", "LUA")
 
-    -- Load shared files first, then server, then client
     local sorted = {}
     for _, f in ipairs(files or {}) do
         if string.GetExtensionFromFilename(f) == "lua" then
@@ -49,12 +40,8 @@ function OpiumUI_LoadDirectory(dir)
         OpiumUI_LoadFile(dir .. "/" .. entry.file)
     end
 
-    -- Recursively load subdirectories
     for _, subdir in ipairs(dirs or {}) do
         OpiumUI_LoadDirectory(dir .. "/" .. subdir)
     end
 end
-
-
-
-
+

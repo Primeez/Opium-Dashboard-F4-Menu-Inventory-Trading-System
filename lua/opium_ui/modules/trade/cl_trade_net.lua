@@ -1,7 +1,3 @@
---[[
-    Opium's UI - Trade System Client Networking
-]]
-
 net.Receive("OpiumUI_TradeStateSync", function()
     local target = net.ReadEntity()
     
@@ -67,7 +63,4 @@ hook.Add("OpiumUI_InventoryUpdated", "OpiumUI_TradeInvUpdate", function()
         OPIUM_UI.TradeMenu:RefreshGrids()
     end
 end)
-
-
-
-
+

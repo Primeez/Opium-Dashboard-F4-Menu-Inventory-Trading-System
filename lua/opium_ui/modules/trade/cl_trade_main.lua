@@ -1,14 +1,17 @@
---[[
-    Opium's UI - Trade Panel
-    Full-screen interface for secure player-to-player trading.
-    Masterclass JJK-styled with animated open, glow effects, and premium layout.
-]]
-
 local PANEL = {}
 
 local bgTradeMat = Material("opium_ui/trade/bg_pink_trade.png", "noclamp smooth")
 local vigMatDown = Material("gui/gradient_down")
 local vigMatUp = Material("gui/gradient_up")
+
+local _tradeReadyBg = Color(12, 35, 15, 240)
+local _tradeNormalBg = Color(18, 10, 30, 240)
+local _tradeCancelBg = Color(35, 12, 12, 240)
+local _tradeOverlayCol = Color(8, 4, 16, 0)
+local _tradeFallbackBg = Color(20, 8, 35, 0)
+local _tradeGlassCol = Color(10, 5, 20, 0)
+local _tradeGlassAccentCol = Color(0, 0, 0, 0)
+local _tradeCardCol = Color(15, 10, 25, 200)
 
 function PANEL:Init()
     self.T = OPIUM_UI.Theme
@@ -17,7 +20,7 @@ function PANEL:Init()
     self:SetSize(ScrW(), ScrH())
     self:SetPos(0, 0)
     self:MakePopup()
-    self:SetKeyboardInputEnabled(false) -- Allow chat!
+    self:SetKeyboardInputEnabled(false) 
     
     self.TargetPlayer = nil
     self.MyItems = {}
@@ -32,19 +35,15 @@ function PANEL:Init()
     self.TheirIsHolding = false
     self.TheirHoldProgress = 0
     
-    -- Fade-in animation
     self.OpenFrac = 0
     self.OpenTarget = 1
     
-    -- Request inventory sync when opening
     net.Start("OpiumUI_InvSync")
     net.SendToServer()
     
-    -- Setup all UI elements (they will be hidden until OpenFrac > 0)
     self:SetupLayout()
     self:SetupGrids()
     
-    -- Immediately populate from local cache so we don't depend entirely on net sync
     self:RefreshGrids()
 end
 
@@ -52,23 +51,20 @@ function PANEL:SetupLayout()
     local cx = ScrW() / 2
     local cy = ScrH() / 2
     
-    -- Title Label
     self.TitleLabel = vgui.Create("DLabel", self)
-    self.TitleLabel:SetText("INTERFACE DE TRADE")
+    self.TitleLabel:SetText(OPIUM_UI:Lang("trade_interface"))
     self.TitleLabel:SetFont("OpiumUI_Title")
-    self.TitleLabel:SetColor(Color(0,0,0,0)) -- Will be drawn manually
+    self.TitleLabel:SetColor(Color(0,0,0,0)) 
     self.TitleLabel:SetSize(0,0)
     self.TitleLabel:SetVisible(false)
     
-    -- Subtitle Name
     self.Subtitle = vgui.Create("DLabel", self)
-    self.Subtitle:SetText("Échange en attente...")
+    self.Subtitle:SetText(OPIUM_UI:Lang("trade_waiting") or "Échange en attente...")
     self.Subtitle:SetFont("OpiumUI_SubHeader")
     self.Subtitle:SetColor(Color(0,0,0,0))
     self.Subtitle:SetSize(0,0)
     self.Subtitle:SetVisible(false)
     
-    -- Hold Button
     self.BtnConfirm = vgui.Create("DButton", self)
     self.BtnConfirm:SetSize(360, 60)
     self.BtnConfirm:SetPos(cx - 180, ScrH() * 0.84)
@@ -107,7 +103,6 @@ function PANEL:SetupLayout()
         local hf = btn.HoverFrac
         btn.HoverFrac = OPIUM_UI.Anim:SmoothLerp(btn.HoverFrac, btn:IsHovered() and 1 or 0, 15)
         
-        -- Hold progress (3 seconds)
         if self.IsHolding and not self.MyReady then
             self.HoldProgress = math.Clamp(self.HoldProgress + FrameTime() / 2, 0, 1)
             if self.HoldProgress >= 1 then
@@ -120,57 +115,47 @@ function PANEL:SetupLayout()
             self.HoldProgress = math.Clamp(self.HoldProgress - FrameTime() * 2, 0, 1)
         end
         
-        -- Determine state colors
         local isReady = self.MyReady
-        local baseColor = isReady and Color(12, 35, 15, 240) or Color(18, 10, 30, 240)
+        local baseColor = isReady and _tradeReadyBg or _tradeNormalBg
         local borderColor = isReady and T.Success or T.AccentGold
         local glowColor = isReady and T.Success or T.AccentGold
         
-        -- Outer glow (same radius as button so no square artifact)
         local glowAlpha = (15 + hf * 30) * self.OpenFrac
         for i = 1, 3 do
             local expand = i * 3
             draw.RoundedBox(8, -expand, -expand, w + expand*2, h + expand*2, ColorAlpha(glowColor, glowAlpha / i))
         end
         
-        -- Base background
         draw.RoundedBox(8, 0, 0, w, h, baseColor)
         
-        -- ✨ Shimmer effect — crystal-transparent diagonal bars, slow and elegant
         local D = OPIUM_UI.Draw
         local shimmerAlpha = isReady and 12 or (8 + hf * 6)
         local shimmerColor = ColorAlpha(T.Accent, shimmerAlpha)
         local shimmerSpeed = isReady and 0.4 or 0.25
         D:Shimmer(0, 0, w, h, shimmerColor, shimmerSpeed, 25, 55, 0.6)
         
-        -- Progress bar fill (more visible)
         if self.HoldProgress > 0 then
             local fillW = (w - 6) * self.HoldProgress
             draw.RoundedBox(6, 3, 3, fillW, h - 6, ColorAlpha(glowColor, 120))
             
-            -- Glow edge at progress tip
             local tipX = 3 + fillW
             surface.SetDrawColor(glowColor.r, glowColor.g, glowColor.b, 200)
             surface.DrawRect(tipX - 2, 5, 4, h - 10)
         end
         
-        -- Border
         surface.SetDrawColor(borderColor.r, borderColor.g, borderColor.b, 80 + hf * 175)
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         
-        -- Inner accent lines
         local lineAlpha = 15 + hf * 30
         surface.SetDrawColor(borderColor.r, borderColor.g, borderColor.b, lineAlpha)
         surface.DrawRect(20, 3, w - 40, 1)
         surface.DrawRect(20, h - 4, w - 40, 1)
         
-        -- Text
-        local text = isReady and "✓ PRÊT" or (self.IsHolding and "MAINTENIR..." or "⟐ MAINTENIR POUR CONFIRMER ⟐")
+        local text = isReady and (OPIUM_UI:Lang("trade_ready") or "✓ PRÊT") or (self.IsHolding and (OPIUM_UI:Lang("trade_hold") or "MAINTENIR...") or (OPIUM_UI:Lang("trade_hold_confirm") or "⟐ MAINTENIR POUR CONFIRMER ⟐"))
         local textCol = (isReady or self.IsHolding) and T.AccentGold or T.Text
         T:DrawTextShadow(text, "OpiumUI_Body", w/2, h/2, ColorAlpha(textCol, 200 + hf * 55), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
-    -- Cancel Button
     self.BtnCancel = vgui.Create("DButton", self)
     self.BtnCancel:SetSize(220, 45)
     self.BtnCancel:SetPos(cx - 110, ScrH() * 0.84 + 75)
@@ -187,7 +172,7 @@ function PANEL:SetupLayout()
         btn.HoverFrac = OPIUM_UI.Anim:SmoothLerp(btn.HoverFrac, btn:IsHovered() and 1 or 0, 15)
         local hf = btn.HoverFrac
         
-        draw.RoundedBox(8, 0, 0, w, h, Color(35, 12, 12, 240))
+        draw.RoundedBox(8, 0, 0, w, h, _tradeCancelBg)
         surface.SetDrawColor(T.Danger.r, T.Danger.g, T.Danger.b, 60 + hf * 140)
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         
@@ -195,7 +180,7 @@ function PANEL:SetupLayout()
             D:SweepLine(0, 0, w, h, ColorAlpha(T.Danger, hf * 30), 1.5, 2, 12, 0.4)
         end
         
-        T:DrawTextShadow("✕ ANNULER", "OpiumUI_Button", w/2, h/2, ColorAlpha(T.Danger, 200 + hf * 55), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        T:DrawTextShadow(OPIUM_UI:Lang("trade_cancel_btn") or "✕ ANNULER", "OpiumUI_Button", w/2, h/2, ColorAlpha(T.Danger, 200 + hf * 55), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     self.BtnCancel:SetCursor("hand")
 end
@@ -210,26 +195,23 @@ function PANEL:SetupGrids()
     
     local panelW = 380
     local panelH = 420
-    local boxY = cy - panelH/2 - 20 -- Moved up for better centering
+    local boxY = cy - panelH/2 - 20 
     
-    -- My Offer Grid (below header, inside box)
     self.MyGrid = vgui.Create("DIconLayout", self)
-    self.MyGrid:SetSize(panelW - 20, panelH - 55) -- Leave space for header
-    self.MyGrid:SetPos(cx - panelW - 40 + 10, boxY + 45) -- Start below header
+    self.MyGrid:SetSize(panelW - 20, panelH - 55) 
+    self.MyGrid:SetPos(cx - panelW - 40 + 10, boxY + 45) 
     self.MyGrid:SetSpaceY(5)
     self.MyGrid:SetSpaceX(5)
     
-    -- Their Offer Grid
     self.TheirGrid = vgui.Create("DIconLayout", self)
     self.TheirGrid:SetSize(panelW - 20, panelH - 55)
     self.TheirGrid:SetPos(cx + 40 + 10, boxY + 45)
     self.TheirGrid:SetSpaceY(5)
     self.TheirGrid:SetSpaceX(5)
     
-    -- My Inventory Scroll
     self.InvScroll = vgui.Create("OpiumUI_ScrollPanel", self)
     self.InvScroll:SetSize(300, ScrH() * 0.55)
-    self.InvScroll:SetPos(30, ScrH() * 0.22 + 40) -- Below inventory header
+    self.InvScroll:SetPos(30, ScrH() * 0.22 + 40) 
     
     self.InvGrid = vgui.Create("DIconLayout", self.InvScroll)
     self.InvGrid:Dock(FILL)
@@ -291,7 +273,7 @@ function PANEL:RefreshGrids()
             s.HoverFrac = OPIUM_UI.Anim:SmoothLerp(s.HoverFrac, isHov and 1 or 0, 15)
             local hf = s.HoverFrac
             
-            draw.RoundedBox(4, 0, 0, w, h, Color(15, 10, 25, 200 + hf * 55))
+            draw.RoundedBox(4, 0, 0, w, h, _tradeCardCol)
             surface.SetDrawColor(cfg.col.r, cfg.col.g, cfg.col.b, 100 + hf * 100)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
             
@@ -309,7 +291,6 @@ function PANEL:RefreshGrids()
             end
         end
         
-        -- Custom interactions
         if isMine then
             pnl.OnCursorEntered = function(s) s.HoverState = true end
             pnl.OnCursorExited = function(s) s.HoverState = false end
@@ -332,7 +313,6 @@ function PANEL:RefreshGrids()
         return pnl
     end
 
-    -- My Offer: Weapons
     for class, _ in pairs(self.MyItems) do
         local wepTable = weapons.Get(class)
         local wepName = wepTable and wepTable.PrintName or class
@@ -341,17 +321,16 @@ function PANEL:RefreshGrids()
         local slot = self.MyGrid:Add("OpiumUI_ItemSlot")
         slot:SetSize(slotW, slotH)
         slot:SetItem({ id = class, name = wepName, model = wepModel, quantity = 1 })
-        slot.InTradeMode = true -- Suppress equip menu
+        slot.InTradeMode = true 
         slot.DoClick = function()
             net.Start("OpiumUI_TradeRemoveItem")
             net.WriteString(class)
             net.SendToServer()
         end
     end
-    -- My Offer: Cards
+    
     for idx, rarity in pairs(self.MyCards or {}) do CreateCardSlot(self.MyGrid, idx, true, true, rarity) end
     
-    -- Their Offer: Weapons
     for class, _ in pairs(self.TheirItems) do
         local wepTable = weapons.Get(class)
         local wepName = wepTable and wepTable.PrintName or class
@@ -363,10 +342,9 @@ function PANEL:RefreshGrids()
         slot.InTradeMode = true
         slot.DoClick = function() end
     end
-    -- Their Offer: Cards
+    
     for idx, rarity in pairs(self.TheirCards or {}) do CreateCardSlot(self.TheirGrid, idx, false, true, rarity) end
     
-    -- My Inventory: Weapons
     local localInv = OPIUM_UI.Inventories or {}
     local wepCount = 0
     for class, data in pairs(localInv) do
@@ -379,7 +357,7 @@ function PANEL:RefreshGrids()
             local slot = self.InvGrid:Add("OpiumUI_ItemSlot")
             slot:SetSize(slotW, slotH)
             slot:SetItem({ id = class, name = wepName, model = wepModel, quantity = 1 })
-            slot.InTradeMode = true -- No equip menu in trade
+            slot.InTradeMode = true 
             slot.DoClick = function()
                 net.Start("OpiumUI_TradeAddItem")
                 net.WriteString(class)
@@ -388,7 +366,6 @@ function PANEL:RefreshGrids()
         end
     end
 
-    -- My Inventory: Cards
     local localCards = OPIUM_UI.GachaCards or {}
     local cardCount = 0
     for idx, card in ipairs(localCards) do
@@ -403,7 +380,7 @@ function PANEL:RefreshGrids()
         sep.Paint = function(p, w, h)
             surface.SetDrawColor(OPIUM_UI.Theme.AccentGold.r, OPIUM_UI.Theme.AccentGold.g, OPIUM_UI.Theme.AccentGold.b, 60)
             surface.DrawRect(10, h/2, w - 20, 2)
-            draw.SimpleText("Vos cartes", "OpiumUI_Body", w/2, h/2 - 1, OPIUM_UI.Theme.AccentGold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            draw.SimpleText(OPIUM_UI:Lang("trade_your_cards"), "OpiumUI_Body", w/2, h/2 - 1, OPIUM_UI.Theme.AccentGold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
     end
 
@@ -428,21 +405,18 @@ function PANEL:Paint(w, h)
     
     local alpha = frac * 255
     
-    -- ═══════════════════════════════════
-    -- 1. FULLSCREEN BACKGROUND IMAGE
-    -- ═══════════════════════════════════
     if not bgTradeMat:IsError() then
         surface.SetDrawColor(255, 255, 255, alpha)
         surface.SetMaterial(bgTradeMat)
         surface.DrawTexturedRect(0, 0, w, h)
     else
-        draw.RoundedBox(0, 0, 0, w, h, Color(20, 8, 35, alpha))
+        _tradeFallbackBg.a = alpha
+        draw.RoundedBox(0, 0, 0, w, h, _tradeFallbackBg)
     end
     
-    -- 2. Cinematic dark overlay with gradient from edges
-    draw.RoundedBox(0, 0, 0, w, h, Color(8, 4, 16, frac * 160))
+    _tradeOverlayCol.a = frac * 160
+    draw.RoundedBox(0, 0, 0, w, h, _tradeOverlayCol)
     
-    -- Top & Bottom vignette bars
     local vignetteH = h * 0.12
     local vigMat = vigMatDown
     surface.SetMaterial(vigMat)
@@ -453,16 +427,12 @@ function PANEL:Paint(w, h)
     surface.SetDrawColor(0, 0, 0, frac * 200)
     surface.DrawTexturedRect(0, h - vignetteH, w, vignetteH)
     
-    -- ═══════════════════════════════════
-    -- 3. ANIMATED DECORATIONS
-    -- ═══════════════════════════════════
     local cx = w / 2
     local cy = h / 2
     local panelW = 380
     local panelH = 420
-    local boxY = cy - panelH/2 - 20 -- Moved up for better centering
+    local boxY = cy - panelH/2 - 20 
     
-    -- Subtle rotating ring in the center
     if frac > 0.3 then
         local ringAlpha = (frac - 0.3) / 0.7 * 25
         local ringR = 55 + math.sin(time * 0.5) * 6
@@ -471,60 +441,49 @@ function PANEL:Paint(w, h)
         D:CircleOutline(cx, iconY, ringR + 15, ColorAlpha(T.Accent, ringAlpha * 0.6), 1, 48)
     end
     
-    -- ═══════════════════════════════════
-    -- 4. TITLE
-    -- ═══════════════════════════════════
     local titleY = Lerp(math.pow(frac, 0.5), -40, h * 0.04)
-    T:DrawTextShadow("INTERFACE DE TRADE", "OpiumUI_Title", cx, titleY, ColorAlpha(T.AccentGold, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 2)
+    T:DrawTextShadow(OPIUM_UI:Lang("trade_interface"), "OpiumUI_Title", cx, titleY, ColorAlpha(T.AccentGold, alpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 2)
     
-    -- Animated underline
     local lineW = 200 + math.sin(time * 1.5) * 30
     surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, frac * 80)
     surface.DrawRect(cx - lineW/2, titleY + 30, lineW, 2)
     
-    -- Gold dot accents
     D:Diamond(cx - lineW/2 - 8, titleY + 31, 3, 3, ColorAlpha(T.AccentGold, frac * 150))
     D:Diamond(cx + lineW/2 + 8, titleY + 31, 3, 3, ColorAlpha(T.AccentGold, frac * 150))
     
-    -- Subtitle
-    local subtitleText = IsValid(self.TargetPlayer) and ("Échange avec " .. self.TargetPlayer:Nick()) or "Échange en attente..."
+    local subtitleText = IsValid(self.TargetPlayer) and string.format(OPIUM_UI:Lang("trade_with") or "Échange avec %s", self.TargetPlayer:Nick()) or (OPIUM_UI:Lang("trade_waiting") or "Échange en attente...")
     T:DrawTextShadow(subtitleText, "OpiumUI_SubHeader", cx, titleY + 55, ColorAlpha(T.Text, alpha * 0.8), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     
-    -- ═══════════════════════════════════
-    -- 5. OFFER BOXES (glassmorphism panels)
-    -- ═══════════════════════════════════
     local boxAlpha = frac * 255
     
-    -- Left Box (My Offer)
     local myBoxX = cx - panelW - 40
     local myBoxY = boxY
     
-    -- Glass background
-    draw.RoundedBox(6, myBoxX, myBoxY, panelW, panelH, Color(10, 5, 20, boxAlpha * 0.7))
-    draw.RoundedBox(6, myBoxX, myBoxY, panelW, panelH, Color(T.Accent.r, T.Accent.g, T.Accent.b, boxAlpha * 0.03))
+    _tradeGlassCol.a = boxAlpha * 0.7
+    draw.RoundedBox(6, myBoxX, myBoxY, panelW, panelH, _tradeGlassCol)
+    _tradeGlassAccentCol.r = T.Accent.r; _tradeGlassAccentCol.g = T.Accent.g; _tradeGlassAccentCol.b = T.Accent.b; _tradeGlassAccentCol.a = boxAlpha * 0.03
+    draw.RoundedBox(6, myBoxX, myBoxY, panelW, panelH, _tradeGlassAccentCol)
     
-    -- Border with state color
     local colMy = self.MyReady and T.Success or T.Accent
     local myBorderAlpha = self.MyReady and 150 or 50
     surface.SetDrawColor(colMy.r, colMy.g, colMy.b, frac * myBorderAlpha)
     surface.DrawOutlinedRect(myBoxX, myBoxY, panelW, panelH, 2)
     
-    -- Header bar
     draw.RoundedBoxEx(6, myBoxX, myBoxY, panelW, 35, Color(colMy.r, colMy.g, colMy.b, frac * 25), true, true, false, false)
-    T:DrawTextShadow("MON OFFRE", "OpiumUI_Button", myBoxX + panelW/2, myBoxY + 18, ColorAlpha(colMy, boxAlpha * 0.9), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    T:DrawTextShadow(OPIUM_UI:Lang("trade_my_offer"), "OpiumUI_Button", myBoxX + panelW/2, myBoxY + 18, ColorAlpha(colMy, boxAlpha * 0.9), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     
-    -- Ready badge
     if self.MyReady then
         local badgePulse = 0.7 + math.sin(time * 3) * 0.3
-        T:DrawTextShadow("✓ PRÊT", "OpiumUI_Body", myBoxX + panelW/2, myBoxY + panelH + 20, ColorAlpha(T.Success, frac * 255 * badgePulse), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        T:DrawTextShadow(OPIUM_UI:Lang("trade_ready") or "✓ PRÊT", "OpiumUI_Body", myBoxX + panelW/2, myBoxY + panelH + 20, ColorAlpha(T.Success, frac * 255 * badgePulse), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
-    -- Right Box (Their Offer)
     local theirBoxX = cx + 40
     local theirBoxY = boxY
     
-    draw.RoundedBox(6, theirBoxX, theirBoxY, panelW, panelH, Color(10, 5, 20, boxAlpha * 0.7))
-    draw.RoundedBox(6, theirBoxX, theirBoxY, panelW, panelH, Color(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, boxAlpha * 0.03))
+    _tradeGlassCol.a = boxAlpha * 0.7
+    draw.RoundedBox(6, theirBoxX, theirBoxY, panelW, panelH, _tradeGlassCol)
+    _tradeGlassAccentCol.r = T.AccentGold.r; _tradeGlassAccentCol.g = T.AccentGold.g; _tradeGlassAccentCol.b = T.AccentGold.b; _tradeGlassAccentCol.a = boxAlpha * 0.03
+    draw.RoundedBox(6, theirBoxX, theirBoxY, panelW, panelH, _tradeGlassAccentCol)
     
     local colTheir = self.TheirReady and T.Success or T.AccentGold
     local theirBorderAlpha = self.TheirReady and 150 or 50
@@ -532,9 +491,8 @@ function PANEL:Paint(w, h)
     surface.DrawOutlinedRect(theirBoxX, theirBoxY, panelW, panelH, 2)
     
     draw.RoundedBoxEx(6, theirBoxX, theirBoxY, panelW, 35, Color(colTheir.r, colTheir.g, colTheir.b, frac * 25), true, true, false, false)
-    T:DrawTextShadow("SON OFFRE", "OpiumUI_Button", theirBoxX + panelW/2, theirBoxY + 18, ColorAlpha(colTheir, boxAlpha * 0.9), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    T:DrawTextShadow(OPIUM_UI:Lang("trade_their_offer"), "OpiumUI_Button", theirBoxX + panelW/2, theirBoxY + 18, ColorAlpha(colTheir, boxAlpha * 0.9), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     
-    -- Their Box Progress Animation
     if self.TheirIsHolding and not self.TheirReady then
         self.TheirHoldProgress = math.Clamp(self.TheirHoldProgress + FrameTime() / 2, 0, 1)
     elseif not self.TheirIsHolding and self.TheirHoldProgress > 0 and not self.TheirReady then
@@ -543,41 +501,33 @@ function PANEL:Paint(w, h)
     
     if self.TheirReady then
         local badgePulse = 0.7 + math.sin(time * 3) * 0.3
-        T:DrawTextShadow("✓ PRÊT", "OpiumUI_Body", theirBoxX + panelW/2, theirBoxY + panelH + 20, ColorAlpha(T.Success, frac * 255 * badgePulse), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        T:DrawTextShadow(OPIUM_UI:Lang("trade_ready") or "✓ PRÊT", "OpiumUI_Body", theirBoxX + panelW/2, theirBoxY + panelH + 20, ColorAlpha(T.Success, frac * 255 * badgePulse), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     elseif self.TheirHoldProgress > 0 then
         local fillW = panelW * self.TheirHoldProgress
         draw.RoundedBoxEx(6, theirBoxX, theirBoxY + panelH - 4, fillW, 4, ColorAlpha(T.AccentGold, frac * 200), false, false, true, false)
-        T:DrawTextShadow("EN CHARGEMENT...", "OpiumUI_Body", theirBoxX + panelW/2, theirBoxY + panelH + 20, ColorAlpha(T.AccentGold, frac * 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        T:DrawTextShadow(OPIUM_UI:Lang("trade_loading"), "OpiumUI_Body", theirBoxX + panelW/2, theirBoxY + panelH + 20, ColorAlpha(T.AccentGold, frac * 150), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     
-    -- ═══════════════════════════════════
-    -- 6. CENTER EXCHANGE ICON (centered between the two boxes)
-    -- ═══════════════════════════════════
     local iconPulse = 1 + math.sin(time * 2.5) * 0.08
     local iconY = boxY + panelH/2
     
-    -- Glow behind icon — centered in the ring
     D:Circle(cx, iconY, 28 * iconPulse, ColorAlpha(T.AccentGold, frac * 12), 24)
     
     T:DrawTextShadow("⟷", "OpiumUI_Title", cx, iconY, ColorAlpha(T.AccentGold, frac * 220), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER, 2)
     
-    -- ═══════════════════════════════════
-    -- 7. INVENTORY PANEL (Left side)
-    -- ═══════════════════════════════════
     local invX = 20
     local invY = ScrH() * 0.22
     local invW = 310
     local invH = ScrH() * 0.60
     
-    -- Inventory glass panel
-    draw.RoundedBox(6, invX, invY, invW, invH, Color(8, 4, 16, boxAlpha * 0.75))
+    _tradeGlassCol.a = boxAlpha * 0.75
+    draw.RoundedBox(6, invX, invY, invW, invH, _tradeGlassCol)
     surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, frac * 30)
     surface.DrawOutlinedRect(invX, invY, invW, invH, 1)
     
-    -- Inventory header
     draw.RoundedBoxEx(6, invX, invY, invW, 35, Color(T.Accent.r, T.Accent.g, T.Accent.b, frac * 20), true, true, false, false)
-    T:DrawTextShadow("INVENTAIRE", "OpiumUI_Button", invX + invW/2, invY + 18, ColorAlpha(T.Accent, boxAlpha * 0.8), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-    T:DrawTextShadow("Cliquez pour ajouter", "OpiumUI_Body", invX + invW/2, invY + invH - 12, ColorAlpha(T.TextDim, boxAlpha * 0.5), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    T:DrawTextShadow(OPIUM_UI:Lang("inv_inventory_hdr"), "OpiumUI_Button", invX + invW/2, invY + 18, ColorAlpha(T.Accent, boxAlpha * 0.8), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+    T:DrawTextShadow(OPIUM_UI:Lang("trade_click_add"), "OpiumUI_Body", invX + invW/2, invY + invH - 12, ColorAlpha(T.TextDim, boxAlpha * 0.5), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 end
 
 function PANEL:OnKeyCodePressed(key)
@@ -589,7 +539,6 @@ end
 
 vgui.Register("OpiumUI_TradePanel", PANEL, "EditablePanel")
 
--- Hot-reload cleanup : détruire les anciens menus bloqués à l'écran lors du rafraîchissement du fichier
 for _, pnl in ipairs(vgui.GetWorldPanel():GetChildren()) do
     if pnl:GetName() == "OpiumUI_TradePanel" then
         pnl:Remove()
@@ -599,9 +548,4 @@ if IsValid(OPIUM_UI.TradeMenu) then
     OPIUM_UI.TradeMenu:Remove()
     OPIUM_UI.TradeMenu = nil
 end
-
-
-
-
-
-
+

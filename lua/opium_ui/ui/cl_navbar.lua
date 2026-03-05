@@ -1,10 +1,14 @@
---[[
-    Opium's UI - Navigation Bar
-    Vertical sidebar with tab icons and labels
-    Masterclass JJK design with gradient buttons, accents, and diamond ornaments
-]]
-
 local PANEL = {}
+
+local _navGradMat = Material("gui/gradient")
+local _navGradLeftMat = Material("vgui/gradient-l")
+local _navGlowMat = Material("sprites/light_glow02_add", "smooth")
+
+local _navBg1 = Color(0, 0, 0, 250)
+local _navBg2 = Color(0, 0, 0, 245)
+local _navGlassCol = Color(0, 0, 0, 20)
+local _navDotCol = Color(0, 0, 0, 8)
+local _navSepCol = Color(0, 0, 0, 0)
 
 function PANEL:Init()
     self.T = OPIUM_UI.Theme
@@ -12,7 +16,6 @@ function PANEL:Init()
     self.ActiveTab = nil
     self.HoverTab = nil
 
-    -- Social / External Links Buttons
     local function createNavBtn(matPath, linkKey)
         local mat = Material(matPath, "smooth mips")
         local btn = vgui.Create("DButton", self)
@@ -22,26 +25,24 @@ function PANEL:Init()
         btn.Paint = function(pnl, w, h)
             pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 15)
             
-            -- Stop sub-pixel rendering jitter at the end of animations
             if pnl.HoverFrac < 0.005 then pnl.HoverFrac = 0 end
             if pnl.HoverFrac > 0.995 then pnl.HoverFrac = 1 end
             
             local time = CurTime()
-            local iconSize = 32 + (pnl.HoverFrac * 6) -- Base 32, scales up to 38 on hover
+            local iconSize = 32 + (pnl.HoverFrac * 6) 
             local iconX = w/2 - iconSize/2
             local iconY = h/2 - iconSize/2
             
             if not mat:IsError() then
-                -- Glow effect based on hover
+                
                 if pnl.HoverFrac > 0.05 then
                     local glowSize = iconSize * 1.5
                     local glowAlpha = pnl.HoverFrac * 100
-                    surface.SetDrawColor(88, 101, 242, glowAlpha) -- Generic glow
-                    surface.SetMaterial(Material("sprites/light_glow02_add", "smooth"))
+                    surface.SetDrawColor(88, 101, 242, glowAlpha) 
+                    surface.SetMaterial(_navGlowMat)
                     surface.DrawTexturedRect(w/2 - glowSize/2, h/2 - glowSize/2, glowSize, glowSize)
                 end
                 
-                -- Actual Icon
                 local col = Color(255, 255, 255, 200 + pnl.HoverFrac * 55)
                 surface.SetDrawColor(col)
                 surface.SetMaterial(mat)
@@ -74,7 +75,6 @@ function PANEL:AddTab(id, label, icon, panel)
     }
     table.insert(self.Tabs, tab)
 
-    -- Auto-select first tab, hide all others
     if #self.Tabs == 1 then
         self:SetActiveTab(id)
     else
@@ -114,7 +114,7 @@ function PANEL:SetTabBadge(id, count)
 end
 
 function PANEL:Think()
-    -- Update hover fractions
+    
     for _, tab in ipairs(self.Tabs) do
         local target = (tab.id == self.ActiveTab) and 1 or (tab.id == self.HoverTab and 0.5 or 0)
         tab.hoverFrac = OPIUM_UI.Anim:SmoothLerp(tab.hoverFrac, target, 10)
@@ -126,43 +126,36 @@ function PANEL:Paint(w, h)
     local D = OPIUM_UI.Draw
     local time = CurTime()
 
-    -- Sidebar background - matching admin panel and job confirmation
-    draw.RoundedBox(0, 0, 0, w, h, Color(0, 0, 0, 250))
-    draw.RoundedBox(0, 0, 0, w, h, Color(T.Background.r, T.Background.g, T.Background.b, 245))
+    draw.RoundedBox(0, 0, 0, w, h, _navBg1)
+    _navBg2.r = T.Background.r; _navBg2.g = T.Background.g; _navBg2.b = T.Background.b
+    draw.RoundedBox(0, 0, 0, w, h, _navBg2)
 
-    -- Gradient overlay (left to right, accent tinted)
-    local gradMat = Material("gui/gradient")
-    surface.SetMaterial(gradMat)
+    surface.SetMaterial(_navGradMat)
     surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 8)
     surface.DrawTexturedRect(0, 0, w, h)
 
-    -- Top glass
-    draw.RoundedBoxEx(0, 0, 0, w, h * 0.35,
-        Color(T.Surface.r, T.Surface.g, T.Surface.b, 20), true, true, false, false)
+    _navGlassCol.r = T.Surface.r; _navGlassCol.g = T.Surface.g; _navGlassCol.b = T.Surface.b
+    draw.RoundedBoxEx(0, 0, 0, w, h * 0.35, _navGlassCol, true, true, false, false)
 
-    -- Subtle animated pattern dots in background
     for i = 1, 12 do
         local px = (math.sin(time * 0.3 + i * 1.7) * 0.5 + 0.5) * w
         local py = (math.cos(time * 0.2 + i * 2.3) * 0.5 + 0.5) * h
-        draw.RoundedBox(1, px, py, 2, 2, Color(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 8))
+        _navDotCol.r = T.AccentGold.r; _navDotCol.g = T.AccentGold.g; _navDotCol.b = T.AccentGold.b
+        draw.RoundedBox(1, px, py, 2, 2, _navDotCol)
     end
 
-    -- Subtle vertical accent line on right edge
     local lineAlpha = 50 + math.sin(time * 1.2) * 15
     surface.SetDrawColor(ColorAlpha(T.Accent, lineAlpha))
     surface.DrawRect(w - 1, 0, 1, h)
 
-    -- Second glow line behind
     surface.SetDrawColor(ColorAlpha(T.Accent, lineAlpha * 0.3))
     surface.DrawRect(w - 3, 0, 2, h)
 
-    -- Navbar border (matching main frame style)
     surface.SetDrawColor(ColorAlpha(T.Accent, 30))
     surface.DrawOutlinedRect(0, 0, w, h, 1)
     surface.SetDrawColor(ColorAlpha(T.AccentGold, 15))
     surface.DrawOutlinedRect(1, 1, w - 2, h - 2, 1)
 
-    -- Diamond ornaments at navbar corners
     local ornInset = 14
     local ornSize = 5
     local ornPulse = 0.8 + math.sin(time * 2) * 0.2
@@ -181,7 +174,7 @@ function PANEL:Paint(w, h)
 end
 
 function PANEL:PerformLayout(w, h)
-    -- Title area
+    
     local startY = 120
     local tabHeight = 70
     local spacing = 10
@@ -191,7 +184,6 @@ function PANEL:PerformLayout(w, h)
         tab.bounds = { x = 8, y = y, w = w - 16, h = tabHeight }
     end
 
-    -- Position Social Buttons Horizontally at Bottom Center
     local btnSize = 48
     local spacing = 10
     local totalW = (btnSize * 3) + (spacing * 2)
@@ -248,18 +240,14 @@ function PANEL:PaintOver(w, h)
     local D = OPIUM_UI.Draw
     local time = CurTime()
 
-    -- ═══════════════════════════════════
-    -- TITLE AREA with halo circle
-    -- ═══════════════════════════════════
     local branding = OPIUM_UI.Config.Branding or { Title = "OPIUM'S", LogoURL = "" }
 
-    -- Subtle halo ring behind title/logo
     local haloAlpha = 20 + math.sin(time * 0.8) * 8
     D:CircleOutline(w / 2, 55, 38, ColorAlpha(T.Accent, haloAlpha), 1, 48)
     D:CircleOutline(w / 2, 55, 44, ColorAlpha(T.AccentGold, haloAlpha * 0.4), 1, 48)
 
     if branding.LogoURL and branding.LogoURL ~= "" then
-        -- Image fetching and caching logic
+        
         if not OPIUM_UI.LogoCache then OPIUM_UI.LogoCache = {} end
         
         if OPIUM_UI.LogoCache.URL ~= branding.LogoURL then
@@ -270,11 +258,10 @@ function PANEL:PaintOver(w, h)
             http.Fetch(branding.LogoURL, function(body, len, headers, code)
                 if code == 200 and len > 0 then
                     file.CreateDir("opium_ui")
-                    -- Generate a unique filename based on the URL to prevent caching issues
+                    
                     local fileName = "custom_logo_" .. util.CRC(branding.LogoURL) .. ".png"
                     file.Write("opium_ui/" .. fileName, body)
                     
-                    -- Use the ../data/ trick to load materials from the data folder in GMod
                     OPIUM_UI.LogoCache.Mat = Material("../data/opium_ui/" .. fileName, "noclamp smooth")
                 end
                 OPIUM_UI.LogoCache.Fetching = false
@@ -285,11 +272,10 @@ function PANEL:PaintOver(w, h)
         end
         
         if OPIUM_UI.LogoCache.Mat and not OPIUM_UI.LogoCache.Mat:IsError() then
-            -- Draw Logo
+            
             surface.SetDrawColor(255, 255, 255, 255)
             surface.SetMaterial(OPIUM_UI.LogoCache.Mat)
             
-            -- Keep aspect ratio within a max box of 160x80
             local mw, mh = 160, 80
             local iw, ih = OPIUM_UI.LogoCache.Mat:Width(), OPIUM_UI.LogoCache.Mat:Height()
             local scale = math.min(mw / iw, mh / ih)
@@ -297,14 +283,14 @@ function PANEL:PaintOver(w, h)
             
             surface.DrawTexturedRect(w / 2 - dw / 2, 55 - dh / 2, dw, dh)
         elseif OPIUM_UI.LogoCache.Fetching then
-            -- Loading state
-            T:DrawTextShadow("Chargement...", "OpiumUI_Small", w / 2, 55, T.TextDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            
+            T:DrawTextShadow(OPIUM_UI:Lang("nav_loading"), "OpiumUI_Small", w / 2, 55, T.TextDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         else
-            -- Error / Fallback
-            T:DrawTextShadow("Erreur Logo", "OpiumUI_Small", w / 2, 55, T.Danger, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            
+            T:DrawTextShadow(OPIUM_UI:Lang("nav_logo_error"), "OpiumUI_Small", w / 2, 55, T.Danger, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
     else
-        -- Text rendering (Auto-split if string has a space)
+        
         local rawTitle = branding.Title or "OPIUM'S"
         local parts = string.Explode(" ", rawTitle)
         
@@ -319,69 +305,54 @@ function PANEL:PaintOver(w, h)
         end
     end
 
-    -- Small separator line under title/logo
     local sepW = 80
     local sepX = (w - sepW) / 2
-    for col = 0, sepW do
-        local frac = col / sepW
-        local a = math.sin(frac * math.pi) * 50
-        surface.SetDrawColor(ColorAlpha(T.AccentGold, a))
-        surface.DrawRect(sepX + col, 102, 1, 1)
-    end
+    
+    local third = math.floor(sepW / 3)
+    surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 25)
+    surface.DrawRect(sepX, 102, third, 1)
+    surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 50)
+    surface.DrawRect(sepX + third, 102, third, 1)
+    surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 25)
+    surface.DrawRect(sepX + third * 2, 102, sepW - third * 2, 1)
 
-    -- ═══════════════════════════════════
-    -- DRAW TABS
-    -- ═══════════════════════════════════
     for i, tab in ipairs(self.Tabs) do
         if not tab.bounds then continue end
         local b = tab.bounds
         local isActive = (tab.id == self.ActiveTab)
 
-        -- ────────────────────────────────
-        -- Button background gradient
-        -- ────────────────────────────────
         local bgAlphaTop = isActive and 35 or (tab.hoverFrac * 20)
         local bgAlphaBot = isActive and 15 or (tab.hoverFrac * 8)
 
         if bgAlphaTop > 0.5 then
-            for row = 0, b.h - 1 do
-                local frac = row / b.h
-                local a = Lerp(frac, bgAlphaTop, bgAlphaBot)
-                if isActive then
-                    surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, a)
-                else
-                    surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, a)
-                end
-                surface.DrawRect(b.x, b.y + row, b.w, 1)
+            
+            local steps = 8
+            local stepH = math.ceil(b.h / steps)
+            local gCol = isActive and T.AccentGold or T.Accent
+            for gi = 0, steps - 1 do
+                local a = Lerp(gi / steps, bgAlphaTop, bgAlphaBot)
+                surface.SetDrawColor(gCol.r, gCol.g, gCol.b, a)
+                surface.DrawRect(b.x, b.y + gi * stepH, b.w, stepH)
             end
         end
 
-        -- ────────────────────────────────
-        -- Left accent bar (gold, animated)
-        -- ────────────────────────────────
         if isActive then
             local barW = 3
             local barPulse = 0.85 + math.sin(time * 2.5) * 0.15
 
-            -- Clean Glow behind accent bar
-            local gradMat = Material("vgui/gradient-l")
-            surface.SetMaterial(gradMat)
+            surface.SetMaterial(_navGradLeftMat)
             surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 60 * barPulse)
             surface.DrawTexturedRect(b.x + barW, b.y + 6, 8, b.h - 12)
 
-            -- Solid accent bar
             draw.RoundedBox(2, b.x, b.y + 6, barW, b.h - 12, ColorAlpha(T.AccentGold, 255 * barPulse))
         elseif tab.hoverFrac > 0.05 then
-            -- Hover: thinner accent bar fading in
+            
             local barAlpha = tab.hoverFrac * 180
             draw.RoundedBox(1, b.x, b.y + 12, 2, b.h - 24, ColorAlpha(T.AccentGold, barAlpha))
         end
 
-        -- ────────────────────────────────
-        -- Border lines (subtle)
-        -- ────────────────────────────────
         if isActive then
-            -- Top & bottom subtle lines
+            
             local lineAlpha = 60
             surface.SetDrawColor(ColorAlpha(T.AccentGold, lineAlpha))
             surface.DrawRect(b.x + 8, b.y, b.w - 16, 1)
@@ -393,26 +364,38 @@ function PANEL:PaintOver(w, h)
             surface.DrawRect(b.x + 8, b.y + b.h - 1, b.w - 16, 1)
         end
 
-        -- ────────────────────────────────
-        -- Dot stipple texture inside button
-        -- ────────────────────────────────
-        local dotSp = 10
-        local dotMaxAlpha = isActive and 25 or (10 + tab.hoverFrac * 15)
-        for ddx = b.x + 4, b.x + b.w - 4, dotSp do
-            for ddy = b.y + 4, b.y + b.h - 4, dotSp do
-                local edgeFadeX = math.min((ddx - b.x) / 25, (b.x + b.w - ddx) / 25, 1)
-                local edgeFadeY = math.min((ddy - b.y) / 18, (b.y + b.h - ddy) / 18, 1)
-                local dotAlpha = edgeFadeX * edgeFadeY * dotMaxAlpha
-                if dotAlpha > 1 then
-                    surface.SetDrawColor(255, 255, 255, dotAlpha)
-                    surface.DrawRect(ddx, ddy, 1, 1)
+        if not tab.BgPatternLines or tab.OldW ~= b.w or tab.OldH ~= b.h or tab.OldX ~= b.x or tab.OldY ~= b.y then
+            tab.OldW, tab.OldH, tab.OldX, tab.OldY = b.w, b.h, b.x, b.y
+            tab.BgPatternLines = {}
+            local step = 12
+            local pad = 1 
+            for x = -b.h, b.w + b.h, step do
+                
+                local min_y = math.max(b.y + pad, b.y + x - (b.w - pad))
+                local max_y = math.min(b.y + b.h - pad, b.y + x - pad)
+                
+                if min_y <= max_y then
+                    local x1 = b.x + x - (min_y - b.y)
+                    local y1 = min_y
+                    local x2 = b.x + x - (max_y - b.y)
+                    local y2 = max_y
+                    
+                    if x1 ~= x2 or y1 ~= y2 then 
+                        table.insert(tab.BgPatternLines, { x1 = x1, y1 = y1, x2 = x2, y2 = y2 })
+                    end
                 end
             end
         end
 
-        -- ────────────────────────────────
-        -- Text
-        -- ────────────────────────────────
+        local lineMaxAlpha = isActive and 12 or (3 + tab.hoverFrac * 6)
+        if lineMaxAlpha > 0 then
+            surface.SetDrawColor(255, 255, 255, lineMaxAlpha)
+            for j = 1, #tab.BgPatternLines do
+                local ln = tab.BgPatternLines[j]
+                surface.DrawLine(ln.x1, ln.y1, ln.x2, ln.y2)
+            end
+        end
+
         local textColor
         if isActive then
             textColor = T.AccentGold
@@ -431,23 +414,17 @@ function PANEL:PaintOver(w, h)
             T:DrawTextShadow(tab.label, "OpiumUI_Body", b.x + b.w / 2, b.y + b.h / 2, textColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
 
-        -- ────────────────────────────────
-        -- Hover diamond icon (slides in from left)
-        -- ────────────────────────────────
         if tab.hoverFrac > 0.05 and not isActive then
             local diamondX = b.x + 10 + (1 - tab.hoverFrac) * (-8)
             local diamondAlpha = tab.hoverFrac * 150
             D:Diamond(diamondX, b.y + b.h / 2, 3, 4, ColorAlpha(T.AccentGold, diamondAlpha))
         end
 
-        -- Active diamond (always visible)
         if isActive then
             local diamondPulse = 0.8 + math.sin(time * 2) * 0.2
             D:Diamond(b.x + 10, b.y + b.h / 2, 4, 5, ColorAlpha(T.AccentGold, 200 * diamondPulse))
         end
         
-        -- Badge (Trade Notifications)
-        -- We sync it dynamically if it's the trade tab
         if tab.id == "trade" and OPIUM_UI.TradeRequests then
             tab.badgeCount = #OPIUM_UI.TradeRequests
         end
@@ -464,39 +441,30 @@ function PANEL:PaintOver(w, h)
             draw.SimpleText(badgeText, "OpiumUI_Small", bx + pad, by, T.Text, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
         end
 
-        -- ═══════════════════════════════════
-        -- SEPARATOR between buttons
-        -- Diamond ornament flanked by fading lines
-        -- ═══════════════════════════════════
         if i < #self.Tabs then
             local sepY = b.y + b.h + 4
             local sepCenterX = b.x + b.w / 2
 
-            -- Small centered diamond
             D:Diamond(sepCenterX, sepY + 1, 3, 3, ColorAlpha(T.AccentGold, 50))
 
-            -- Left fading line
             local lineW = (b.w / 2) - 20
-            for col = 0, lineW do
-                local frac = col / lineW
-                local a = frac * 40
-                surface.SetDrawColor(ColorAlpha(T.AccentGold, a))
-                surface.DrawRect(b.x + 8 + col, sepY, 1, 1)
-            end
+            local lt = math.floor(lineW / 3)
+            surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 13)
+            surface.DrawRect(b.x + 8, sepY, lt, 1)
+            surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 27)
+            surface.DrawRect(b.x + 8 + lt, sepY, lt, 1)
+            surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 40)
+            surface.DrawRect(b.x + 8 + lt * 2, sepY, lineW - lt * 2, 1)
 
-            -- Right fading line
-            for col = 0, lineW do
-                local frac = 1 - (col / lineW)
-                local a = frac * 40
-                surface.SetDrawColor(ColorAlpha(T.AccentGold, a))
-                surface.DrawRect(sepCenterX + 8 + col, sepY, 1, 1)
-            end
+            surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 40)
+            surface.DrawRect(sepCenterX + 8, sepY, lt, 1)
+            surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 27)
+            surface.DrawRect(sepCenterX + 8 + lt, sepY, lt, 1)
+            surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 13)
+            surface.DrawRect(sepCenterX + 8 + lt * 2, sepY, lineW - lt * 2, 1)
         end
     end
 end
 
 vgui.Register("OpiumUI_Navbar", PANEL, "DPanel")
-
-
-
-
+

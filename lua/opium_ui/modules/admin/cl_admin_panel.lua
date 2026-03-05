@@ -1,4 +1,4 @@
---[[
+﻿--[[
     Opium's UI - Admin Panel
     Tabbed admin dashboard: Economy + Weapon Blacklist
 ]]
@@ -773,6 +773,120 @@ end
 function PANEL:RefreshInventory(items, cards)
     if not IsValid(self.InvGrid) then return end
     self.InvGrid:Clear()
+    self.SelectedInvItems = {}
+    local T = self.T
+    local selfRef = self
+
+    -- Helper: show a small confirmation popup near the mouse
+    local function ShowConfirmPopup(text, onConfirm)
+        if IsValid(selfRef._confirmPopup) then selfRef._confirmPopup:Remove() end
+
+        local popup = vgui.Create("DPanel")
+        popup:SetSize(220, 70)
+        popup:MakePopup()
+        popup:MoveToFront()
+        local mx, my = gui.MousePos()
+        popup:SetPos(mx + 10, my - 35)
+        popup.OpenFrac = 0
+        popup.Paint = function(s, w, h)
+            s.OpenFrac = OPIUM_UI.Anim:SmoothLerp(s.OpenFrac, 1, 15)
+            local af = s.OpenFrac
+            draw.RoundedBox(6, 0, 0, w, h, Color(15, 8, 25, 240 * af))
+            surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, 80 * af)
+            surface.DrawOutlinedRect(0, 0, w, h, 1)
+            draw.SimpleText(text, "OpiumUI_Small", w/2, 16, ColorAlpha(T.Text, 255 * af), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        end
+        popup.Think = function(s)
+            if not s.CreationTime then s.CreationTime = CurTime() end
+            if CurTime() - s.CreationTime < 0.3 then return end
+            if input.IsMouseDown(MOUSE_LEFT) or input.IsMouseDown(MOUSE_RIGHT) then
+                local cx, cy = s:CursorPos()
+                if cx < 0 or cy < 0 or cx > s:GetWide() or cy > s:GetTall() then
+                    timer.Simple(0, function() if IsValid(s) then s:Remove() end end)
+                end
+            end
+        end
+
+        local confirmBtn = vgui.Create("DButton", popup)
+        confirmBtn:SetSize(90, 28)
+        confirmBtn:SetPos(10, 36)
+        confirmBtn:SetText("")
+        confirmBtn.HoverFrac = 0
+        confirmBtn.Paint = function(s, w, h)
+            s.HoverFrac = OPIUM_UI.Anim:SmoothLerp(s.HoverFrac, s:IsHovered() and 1 or 0, 15)
+            local col = s:IsHovered() and Color(200, 50, 50, 220) or Color(150, 40, 40, 200)
+            draw.RoundedBox(4, 0, 0, w, h, col)
+            draw.SimpleText(OPIUM_UI:Lang("admin_confirm_remove") or "Retirer", "OpiumUI_Small", w/2, h/2, T.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        end
+        confirmBtn.DoClick = function()
+            surface.PlaySound("button_click_opium.wav")
+            onConfirm()
+            popup:Remove()
+        end
+
+        local cancelBtn = vgui.Create("DButton", popup)
+        cancelBtn:SetSize(90, 28)
+        cancelBtn:SetPos(120, 36)
+        cancelBtn:SetText("")
+        cancelBtn.HoverFrac = 0
+        cancelBtn.Paint = function(s, w, h)
+            s.HoverFrac = OPIUM_UI.Anim:SmoothLerp(s.HoverFrac, s:IsHovered() and 1 or 0, 15)
+            local col = s:IsHovered() and Color(60, 60, 60, 220) or Color(40, 40, 40, 200)
+            draw.RoundedBox(4, 0, 0, w, h, col)
+            draw.SimpleText(OPIUM_UI:Lang("close") or "Annuler", "OpiumUI_Small", w/2, h/2, T.TextDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        end
+        cancelBtn.DoClick = function()
+            popup:Remove()
+        end
+
+        -- Keep popup inside screen
+        local sw, sh = ScrW(), ScrH()
+        if mx + 10 + popup:GetWide() > sw then popup:SetPos(sw - popup:GetWide() - 5, my - 35) end
+        if my - 35 + popup:GetTall() > sh then popup:SetPos(popup:GetX(), sh - popup:GetTall() - 5) end
+
+        selfRef._confirmPopup = popup
+    end
+
+    -- Helper: mass remove confirmation button
+    local function CreateMassRemoveButton()
+        if IsValid(selfRef.MassRemoveBtn) then selfRef.MassRemoveBtn:Remove() end
+        if table.Count(selfRef.SelectedInvItems) == 0 then return end
+
+        selfRef.MassRemoveBtn = vgui.Create("DButton", selfRef.InvPanel or selfRef.InvScroll)
+        selfRef.MassRemoveBtn:Dock(BOTTOM)
+        selfRef.MassRemoveBtn:SetTall(40)
+        selfRef.MassRemoveBtn:DockMargin(0, 10, 0, 0)
+        selfRef.MassRemoveBtn:SetText("")
+        selfRef.MassRemoveBtn.Paint = function(s, w, h)
+            local col = s:IsHovered() and Color(200, 50, 50, 200) or Color(150, 40, 40, 200)
+            draw.RoundedBox(6, 0, 0, w, h, col)
+            draw.SimpleText((OPIUM_UI:Lang("admin_mass_remove") or "SUPPRIMER LA S\195\137LECTION") .. " (" .. table.Count(selfRef.SelectedInvItems) .. ")", "OpiumUI_Body", w/2, h/2, T.Text, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        end
+        selfRef.MassRemoveBtn.DoClick = function()
+            ShowConfirmPopup(OPIUM_UI:Lang("admin_confirm_mass") or "Supprimer " .. table.Count(selfRef.SelectedInvItems) .. " objets ?", function()
+                local p = selfRef._invSelectedPlayer
+                if not IsValid(p) then return end
+                
+                for id, data in pairs(selfRef.SelectedInvItems) do
+                    if data.type == "item" then
+                        net.Start("OpiumUI_AdminRemoveItem")
+                        net.WriteEntity(p)
+                        net.WriteString(data.id)
+                        net.WriteUInt(1, 8)
+                        net.SendToServer()
+                    elseif data.type == "card" then
+                        net.Start("OpiumUI_AdminRemoveCard")
+                        net.WriteEntity(p)
+                        net.WriteUInt(data.id, 16)
+                        net.SendToServer()
+                    end
+                end
+                selfRef.SelectedInvItems = {}
+                timer.Simple(0.8, function() if IsValid(selfRef) then selfRef:BuildInvDetails() end end)
+                if IsValid(selfRef.MassRemoveBtn) then selfRef.MassRemoveBtn:Remove() end
+            end)
+        end
+    end
 
     local cfg = OPIUM_UI.Config.Inventory or { Columns = 5, SlotCount = 25 }
     local cols = 4 
@@ -820,47 +934,102 @@ function PANEL:RefreshInventory(items, cards)
                 
                 slot.InTradeMode = true
                 slot.DoClick = function()
-                    net.Start("OpiumUI_AdminRemoveItem")
-                    net.WriteEntity(self._invSelectedPlayer)
-                    net.WriteString(class)
-                    net.WriteUInt(1, 8)
-                    net.SendToServer()
-                    timer.Simple(0.5, function() if IsValid(self) then self:BuildInvDetails() end end)
+                    if input.IsKeyDown(KEY_LCONTROL) or input.IsKeyDown(KEY_RCONTROL) then
+                        if selfRef.SelectedInvItems[class] then
+                            selfRef.SelectedInvItems[class] = nil
+                            slot.IsSelected = false
+                        else
+                            selfRef.SelectedInvItems[class] = { type = "item", id = class }
+                            slot.IsSelected = true
+                        end
+                        CreateMassRemoveButton()
+                        return
+                    end
+                    -- Single click: show confirmation popup
+                    ShowConfirmPopup((OPIUM_UI:Lang("admin_confirm_remove_item") or "Retirer") .. " " .. name .. " ?", function()
+                        net.Start("OpiumUI_AdminRemoveItem")
+                        net.WriteEntity(selfRef._invSelectedPlayer)
+                        net.WriteString(class)
+                        net.WriteUInt(1, 8)
+                        net.SendToServer()
+                        timer.Simple(0.5, function() if IsValid(selfRef) then selfRef:BuildInvDetails() end end)
+                    end)
+                end
+                
+                local oldPaintOver = slot.PaintOver
+                slot.PaintOver = function(s, w, h)
+                    if oldPaintOver then oldPaintOver(s, w, h) end
+                    if s.IsSelected then
+                        surface.SetDrawColor(T.AccentGold)
+                        surface.DrawOutlinedRect(0, 0, w, h, 2)
+                    end
                 end
                 slot.DoRightClick = slot.DoClick
                 
                 local oldHover = slot.OnCursorEntered
                 slot.OnCursorEntered = function(s) 
                     if oldHover then oldHover(s) end
-                    s:SetTooltip("CLIC POUR RETIRER L'ARME")
+                    s:SetTooltip(OPIUM_UI:Lang("admin_inv_click_hint") or "Clic = Retirer | Ctrl+Clic = S\195\169lectionner")
                 end
             elseif data.type == "card" then
                 local idx = data.idx
                 local rarity = data.rarity
                 local langRarity = OPIUM_UI:Lang("rarity_" .. rarity) or rarity
+                local cardIcon = OPIUM_UI.GachaAnim and OPIUM_UI.GachaAnim:GetRarityIcon(rarity) or nil
+                local rarityColors = {
+                    common = Color(180, 180, 180),
+                    rare = Color(59, 130, 246),
+                    epic = Color(138, 43, 226),
+                    legend = Color(255, 170, 0),
+                    transcendent = Color(255, 0, 85)
+                }
                 
-                -- Force tooltip to stop SpawnIcon rotation behavior if it were a model
                 slot:SetItem({
                     id = idx,
-                    name = "Carte Gacha",
+                    name = langRarity .. " #" .. idx,
                     quantity = 1,
-                    rarity = rarity
+                    rarity = rarity,
+                    icon = cardIcon,
+                    rarityColor = rarityColors[rarity] or Color(180, 180, 180)
                 })
                 
                 slot.InTradeMode = true
                 slot.DoClick = function()
-                    net.Start("OpiumUI_AdminRemoveCard")
-                    net.WriteEntity(self._invSelectedPlayer)
-                    net.WriteUInt(idx, 16)
-                    net.SendToServer()
-                    timer.Simple(0.5, function() if IsValid(self) then self:BuildInvDetails() end end)
+                    if input.IsKeyDown(KEY_LCONTROL) or input.IsKeyDown(KEY_RCONTROL) then
+                        if selfRef.SelectedInvItems["card_"..idx] then
+                            selfRef.SelectedInvItems["card_"..idx] = nil
+                            slot.IsSelected = false
+                        else
+                            selfRef.SelectedInvItems["card_"..idx] = { type = "card", id = idx }
+                            slot.IsSelected = true
+                        end
+                        CreateMassRemoveButton()
+                        return
+                    end
+                    -- Single click: show confirmation popup
+                    ShowConfirmPopup((OPIUM_UI:Lang("admin_confirm_remove_card") or "Retirer la carte") .. " " .. langRarity .. " ?", function()
+                        net.Start("OpiumUI_AdminRemoveCard")
+                        net.WriteEntity(selfRef._invSelectedPlayer)
+                        net.WriteUInt(idx, 16)
+                        net.SendToServer()
+                        timer.Simple(0.5, function() if IsValid(selfRef) then selfRef:BuildInvDetails() end end)
+                    end)
+                end
+                
+                local oldPaintOver = slot.PaintOver
+                slot.PaintOver = function(s, w, h)
+                    if oldPaintOver then oldPaintOver(s, w, h) end
+                    if s.IsSelected then
+                        surface.SetDrawColor(T.AccentGold)
+                        surface.DrawOutlinedRect(0, 0, w, h, 2)
+                    end
                 end
                 slot.DoRightClick = slot.DoClick
                 
                 local oldHover = slot.OnCursorEntered
                 slot.OnCursorEntered = function(s) 
                     if oldHover then oldHover(s) end
-                    s:SetTooltip("CLIC POUR RETIRER\n" .. langRarity .. " (#" .. idx .. ")")
+                    s:SetTooltip(OPIUM_UI:Lang("admin_inv_click_hint") or "Clic = Retirer | Ctrl+Clic = S\195\169lectionner")
                 end
             end
         else
@@ -1090,97 +1259,111 @@ function PANEL:BuildConfigTab()
     -------------------------------------------------
     -- General
     -------------------------------------------------
-    CreateCategoryTitle("Général")
-    CreateTextEntry("Language", self.TempConfig, "Language", "'en' pour Anglais, 'fr' pour Français")
+    CreateCategoryTitle(OPIUM_UI:Lang("admin_cfg_general") or "Général")
+    CreateTextEntry("Language", self.TempConfig, "Language", OPIUM_UI:Lang("admin_cfg_lang_desc") or "'en' pour Anglais, 'fr' pour Français")
+
+    -------------------------------------------------
+    -- HUD Interface
+    -------------------------------------------------
+    CreateCategoryTitle(OPIUM_UI:Lang("admin_cfg_hud") or "Interface HUD")
+    self.TempConfig.HUD = self.TempConfig.HUD or {}
+    local hudGrp = self.TempConfig.HUD
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_hud_enabled") or "Activer HUD Opium", hudGrp, "Enabled", OPIUM_UI:Lang("admin_cfg_hud_enabled_desc") or "Affiche ou cache l'HUD personnalisé")
+    CreateTextEntry(OPIUM_UI:Lang("admin_cfg_hud_side") or "Côté du HUD", hudGrp, "LeftSide", OPIUM_UI:Lang("admin_cfg_hud_side_desc") or "'left' ou 'right'")
+    CreateNumberEntry(OPIUM_UI:Lang("admin_cfg_hud_scale") or "Échelle du HUD", hudGrp, "Scale", OPIUM_UI:Lang("admin_cfg_hud_scale_desc") or "Multiplicateur de taille (ex: 1.0, 0.8)")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_hud_anim") or "Arrière-plan Animé", hudGrp, "ShowAnimatedBackground", OPIUM_UI:Lang("admin_cfg_hud_anim_desc") or "Afficher l'effet matrix en fond")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_hud_job") or "Afficher Métier", hudGrp, "ShowJob", OPIUM_UI:Lang("admin_cfg_hud_job_desc") or "Afficher le nom du métier sur l'HUD")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_hud_sal") or "Afficher Salaire", hudGrp, "ShowSalary", OPIUM_UI:Lang("admin_cfg_hud_sal_desc") or "Afficher le salaire sur l'HUD")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_hud_ammo") or "Afficher Munitions", hudGrp, "ShowAmmo", OPIUM_UI:Lang("admin_cfg_hud_ammo_desc") or "Afficher les munitions")
 
     -------------------------------------------------
     -- Personnalisation Visuelle
     -------------------------------------------------
-    CreateCategoryTitle("Personnalisation Visuelle")
+    CreateCategoryTitle(OPIUM_UI:Lang("admin_cfg_visual") or "Personnalisation Visuelle")
     self.TempConfig.Branding = self.TempConfig.Branding or { Title = "OPIUM'S", LogoURL = "" }
     local brand = self.TempConfig.Branding
-    CreateTextEntry("Titre du Menu", brand, "Title", "Texte principal en haut à gauche")
-    CreateTextEntry("URL du Logo", brand, "LogoURL", "Lien vers l'image du logo (ex: imgur, se terminant par .png)")
+    CreateTextEntry(OPIUM_UI:Lang("admin_cfg_menu_title") or "Titre du Menu", brand, "Title", OPIUM_UI:Lang("admin_cfg_menu_title_desc") or "Texte principal en haut à gauche")
+    CreateTextEntry(OPIUM_UI:Lang("admin_cfg_logo_url") or "URL du Logo", brand, "LogoURL", OPIUM_UI:Lang("admin_cfg_logo_url_desc") or "Lien vers l'image du logo")
 
     -------------------------------------------------
     -- Modules
     -------------------------------------------------
-    CreateCategoryTitle("Modules (Activation)")
+    CreateCategoryTitle(OPIUM_UI:Lang("admin_cfg_modules") or "Modules (Activation)")
     self.TempConfig.Modules = self.TempConfig.Modules or {}
     local mods = self.TempConfig.Modules
-    CreateToggle("Module Informations", mods, "Info", "Active/Désactive l'onglet des infos")
-    CreateToggle("Module Métiers", mods, "Jobs", "Active/Désactive la sélection des métiers")
-    CreateToggle("Module Inventaire", mods, "Inventory", "Active/Désactive l'inventaire et les caisses")
-    CreateToggle("Module Tirage (Gacha)", mods, "Gacha", "Active/Désactive le système de tirage (gacha)")
-    CreateToggle("Module Personnage", mods, "Character", "Active/Désactive l'aperçu du personnage")
-    CreateToggle("Module Échange", mods, "Trade", "Active/Désactive les échanges sécurisés entre joueurs")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_mod_info") or "Module Informations", mods, "Info", OPIUM_UI:Lang("admin_cfg_mod_info_desc") or "Active/Désactive l'onglet des infos")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_mod_jobs") or "Module Métiers", mods, "Jobs", OPIUM_UI:Lang("admin_cfg_mod_jobs_desc") or "Active/Désactive la sélection des métiers")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_mod_inv") or "Module Inventaire", mods, "Inventory", OPIUM_UI:Lang("admin_cfg_mod_inv_desc") or "Active/Désactive l'inventaire et les caisses")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_mod_gacha") or "Module Tirage (Gacha)", mods, "Gacha", OPIUM_UI:Lang("admin_cfg_mod_gacha_desc") or "Active/Désactive le système de tirage (gacha)")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_mod_char") or "Module Personnage", mods, "Character", OPIUM_UI:Lang("admin_cfg_mod_char_desc") or "Active/Désactive l'aperçu du personnage")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_mod_trade") or "Module Échange", mods, "Trade", OPIUM_UI:Lang("admin_cfg_mod_trade_desc") or "Active/Désactive les échanges sécurisés entre joueurs")
     
     -------------------------------------------------
     -- Jobs
     -------------------------------------------------
-    CreateCategoryTitle("Paramètres des Métiers")
+    CreateCategoryTitle(OPIUM_UI:Lang("admin_cfg_jobs") or "Paramètres des Métiers")
     self.TempConfig.Jobs = self.TempConfig.Jobs or {}
     local jobsGrp = self.TempConfig.Jobs
-    CreateToggle("Afficher le salaire", jobsGrp, "ShowSalary", "Affiche le salaire sur la carte métier")
-    CreateToggle("Afficher les joueurs max", jobsGrp, "ShowMaxPlayers", "Affiche la limite de joueurs (0/4)")
-    CreateToggle("Afficher les catégories", jobsGrp, "ShowCategories", "Groupe les métiers par catégorie DarkRP")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_jobs_salary") or "Afficher le salaire", jobsGrp, "ShowSalary", OPIUM_UI:Lang("admin_cfg_jobs_salary_desc") or "Affiche le salaire sur la carte métier")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_jobs_max") or "Afficher les joueurs max", jobsGrp, "ShowMaxPlayers", OPIUM_UI:Lang("admin_cfg_jobs_max_desc") or "Affiche la limite de joueurs (0/4)")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_jobs_cat") or "Afficher les catégories", jobsGrp, "ShowCategories", OPIUM_UI:Lang("admin_cfg_jobs_cat_desc") or "Groupe les métiers par catégorie DarkRP")
     
     -------------------------------------------------
     -- Inventory
     -------------------------------------------------
-    CreateCategoryTitle("Paramètres de l'Inventaire")
+    CreateCategoryTitle(OPIUM_UI:Lang("admin_cfg_inv") or "Paramètres de l'Inventaire")
     self.TempConfig.Inventory = self.TempConfig.Inventory or {}
     local invGrp = self.TempConfig.Inventory
-    CreateNumberEntry("Nombre d'emplacements", invGrp, "SlotCount", "Capacité maximale de l'inventaire (ex: 24, 30)")
-    CreateNumberEntry("Nombre de colonnes", invGrp, "Columns", "Combien d'objets par ligne (ex: 6)")
+    CreateNumberEntry(OPIUM_UI:Lang("admin_cfg_inv_slots") or "Nombre d'emplacements", invGrp, "SlotCount", OPIUM_UI:Lang("admin_cfg_inv_slots_desc") or "Capacité maximale de l'inventaire")
+    CreateNumberEntry(OPIUM_UI:Lang("admin_cfg_inv_col") or "Nombre de colonnes", invGrp, "Columns", OPIUM_UI:Lang("admin_cfg_inv_col_desc") or "Combien d'objets par ligne")
 
     -------------------------------------------------
     -- Gacha
     -------------------------------------------------
-    CreateCategoryTitle("Paramètres du Tirage (Gacha)")
+    CreateCategoryTitle(OPIUM_UI:Lang("admin_cfg_gacha") or "Paramètres du Tirage (Gacha)")
     self.TempConfig.Gacha = self.TempConfig.Gacha or {}
     local gachaGrp = self.TempConfig.Gacha
-    CreateToggle("Glow de Rareté", gachaGrp, "ShowRarityGlow", "Active les effets brillants sur les cartes")
-    CreateNumberEntry("Durée de l'animation (sec)", gachaGrp, "AnimationDuration", "Durée du tirage gacha (ex: 3)")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_gacha_glow") or "Glow de Rareté", gachaGrp, "ShowRarityGlow", OPIUM_UI:Lang("admin_cfg_gacha_glow_desc") or "Active les effets brillants sur les cartes")
+    CreateNumberEntry(OPIUM_UI:Lang("admin_cfg_gacha_anim") or "Durée de l'animation", gachaGrp, "AnimationDuration", OPIUM_UI:Lang("admin_cfg_gacha_anim_desc") or "Durée du tirage gacha (ex: 3)")
     
     -- Gacha Rates
     gachaGrp.Rates = gachaGrp.Rates or { common=60, rare=25, epic=10, legend=0.9, transcendent=0.12 }
-    CreateCategoryTitle("Taux de Drop Gacha (Poids)")
-    CreateNumberEntry("Commun (Common)", gachaGrp.Rates, "common", "")
-    CreateNumberEntry("Rare (Rare)", gachaGrp.Rates, "rare", "")
-    CreateNumberEntry("Épique (Epic)", gachaGrp.Rates, "epic", "")
-    CreateNumberEntry("Légendaire (Legend)", gachaGrp.Rates, "legend", "")
-    CreateNumberEntry("Transcendant (Transcendent)", gachaGrp.Rates, "transcendent", "")
+    CreateCategoryTitle(OPIUM_UI:Lang("admin_cfg_gacha_rates") or "Taux de Drop Gacha (Poids)")
+    CreateNumberEntry(OPIUM_UI:Lang("rarity_common") or "Commun (Common)", gachaGrp.Rates, "common", "")
+    CreateNumberEntry(OPIUM_UI:Lang("rarity_rare") or "Rare (Rare)", gachaGrp.Rates, "rare", "")
+    CreateNumberEntry(OPIUM_UI:Lang("rarity_epic") or "Épique (Epic)", gachaGrp.Rates, "epic", "")
+    CreateNumberEntry(OPIUM_UI:Lang("rarity_legend") or "Légendaire (Legend)", gachaGrp.Rates, "legend", "")
+    CreateNumberEntry(OPIUM_UI:Lang("rarity_transcendent") or "Transcendant", gachaGrp.Rates, "transcendent", "")
     
     -- Gacha Sell Prices
     gachaGrp.CardSellPrices = gachaGrp.CardSellPrices or { common=100, rare=500, epic=2000, legend=8000, transcendent=50000 }
-    CreateCategoryTitle("Prix de Vente des Cartes (Monnaie RP)")
-    CreateNumberEntry("Commun (Common)", gachaGrp.CardSellPrices, "common", "Argent reçu")
-    CreateNumberEntry("Rare (Rare)", gachaGrp.CardSellPrices, "rare", "Argent reçu")
-    CreateNumberEntry("Épique (Epic)", gachaGrp.CardSellPrices, "epic", "Argent reçu")
-    CreateNumberEntry("Légendaire (Legend)", gachaGrp.CardSellPrices, "legend", "Argent reçu")
-    CreateNumberEntry("Transcendant (Transcendent)", gachaGrp.CardSellPrices, "transcendent", "Argent reçu")
+    CreateCategoryTitle(OPIUM_UI:Lang("admin_cfg_gacha_sell") or "Prix de Vente des Cartes")
+    CreateNumberEntry(OPIUM_UI:Lang("rarity_common") or "Commun (Common)", gachaGrp.CardSellPrices, "common", OPIUM_UI:Lang("admin_cfg_gacha_received") or "Argent reçu")
+    CreateNumberEntry(OPIUM_UI:Lang("rarity_rare") or "Rare (Rare)", gachaGrp.CardSellPrices, "rare", OPIUM_UI:Lang("admin_cfg_gacha_received") or "Argent reçu")
+    CreateNumberEntry(OPIUM_UI:Lang("rarity_epic") or "Épique (Epic)", gachaGrp.CardSellPrices, "epic", OPIUM_UI:Lang("admin_cfg_gacha_received") or "Argent reçu")
+    CreateNumberEntry(OPIUM_UI:Lang("rarity_legend") or "Légendaire (Legend)", gachaGrp.CardSellPrices, "legend", OPIUM_UI:Lang("admin_cfg_gacha_received") or "Argent reçu")
+    CreateNumberEntry(OPIUM_UI:Lang("rarity_transcendent") or "Transcendant", gachaGrp.CardSellPrices, "transcendent", OPIUM_UI:Lang("admin_cfg_gacha_received") or "Argent reçu")
 
     -------------------------------------------------
     -- Character
     -------------------------------------------------
-    CreateCategoryTitle("Paramètres du Personnage")
+    CreateCategoryTitle(OPIUM_UI:Lang("admin_cfg_char") or "Paramètres du Personnage")
     self.TempConfig.Character = self.TempConfig.Character or {}
     local charGrp = self.TempConfig.Character
-    CreateToggle("Autoriser la rotation", charGrp, "AllowRotation", "Peut-on tourner le modèle 3D à la souris ?")
-    CreateNumberEntry("FOV Caméra", charGrp, "CameraFOV", "Champ de vision (ex: 60)")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_char_rot") or "Autoriser la rotation", charGrp, "AllowRotation", OPIUM_UI:Lang("admin_cfg_char_rot_desc") or "Peut-on tourner le modèle 3D ?")
+    CreateNumberEntry(OPIUM_UI:Lang("admin_cfg_char_fov") or "FOV Caméra", charGrp, "CameraFOV", OPIUM_UI:Lang("admin_cfg_char_fov_desc") or "Champ de vision (ex: 60)")
 
     -------------------------------------------------
     -- Shop
     -------------------------------------------------
-    CreateCategoryTitle("Paramètres de la Boutique")
+    CreateCategoryTitle(OPIUM_UI:Lang("admin_cfg_shop") or "Paramètres de la Boutique")
     self.TempConfig.Shop = self.TempConfig.Shop or {}
     local shopGrp = self.TempConfig.Shop
-    CreateToggle("Afficher Entités", shopGrp, "ShowEntities", "Printers, etc")
-    CreateToggle("Afficher Armes", shopGrp, "ShowWeapons", "")
-    CreateToggle("Afficher Munitions", shopGrp, "ShowAmmo", "")
-    CreateToggle("Afficher Shipments", shopGrp, "ShowShipments", "Caisses d'armes")
-    CreateToggle("Afficher Véhicules", shopGrp, "ShowVehicles", "")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_shop_ent") or "Afficher Entités", shopGrp, "ShowEntities", "Printers, etc")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_shop_wep") or "Afficher Armes", shopGrp, "ShowWeapons", "")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_shop_ammo") or "Afficher Munitions", shopGrp, "ShowAmmo", "")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_shop_ship") or "Afficher Shipments", shopGrp, "ShowShipments", "Caisses d'armes")
+    CreateToggle(OPIUM_UI:Lang("admin_cfg_shop_veh") or "Afficher Véhicules", shopGrp, "ShowVehicles", "")
 
     -- Spacer
     local spacer = vgui.Create("DPanel", scroll)
@@ -1212,7 +1395,7 @@ function PANEL:BuildConfigTab()
         draw.RoundedBox(0, 0, 0, w, h, bg)
         surface.SetDrawColor(self.T.Success)
         surface.DrawOutlinedRect(0, 0, w, h, 1)
-        draw.SimpleText("SAUVEGARDER ET APPLIQUER", "OpiumUI_Small", w/2, h/2, self.T.Success, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(OPIUM_UI:Lang("admin_cfg_save") or "SAUVEGARDER ET APPLIQUER", "OpiumUI_Small", w/2, h/2, self.T.Success, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     saveBtn.DoClick = function()
         surface.PlaySound("button_click_opium.wav")
@@ -1256,14 +1439,24 @@ net.Receive("OpiumUI_AdminSendInv", function()
         cards[idx] = rarity
     end
     
-    -- If the admin panel is open and viewing this player, refresh it
+    -- Search inside the admin popup (OPIUM_UI.AdminPopup) for the admin panel
+    local popup = OPIUM_UI.AdminPopup
+    if IsValid(popup) then
+        for _, child in ipairs(popup:GetChildren()) do
+            if child.ClassName == "OpiumUI_AdminPanel" and child._invSelectedPlayer == target then
+                child:RefreshInventory(items, cards)
+                return
+            end
+        end
+    end
+
+    -- Fallback: also search via the main menu structure
     local mainFrame = OPIUM_UI.Menu
     if IsValid(mainFrame) then
         local content = mainFrame.ContentArea
         if IsValid(content) then
             for _, child in ipairs(content:GetChildren()) do
                 if child.ClassName == "OpiumUI_SettingsPanel" then
-                    -- Go deep into settings > admin > _invSelectedPlayer
                     if IsValid(child.Container) then
                         for _, pnl in ipairs(child.Container:GetChildren()) do
                             if pnl.ClassName == "OpiumUI_AdminPanel" and pnl._invSelectedPlayer == target then

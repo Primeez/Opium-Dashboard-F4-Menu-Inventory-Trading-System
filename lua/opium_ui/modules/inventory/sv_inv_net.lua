@@ -1,7 +1,3 @@
---[[
-    Opium's UI - SWEP Inventory Networking
-]]
-
 if not SERVER then return end
 
 net.Receive("OpiumUI_InvStoreWeapon", function(_, ply)
@@ -29,7 +25,4 @@ net.Receive("OpiumUI_InvEquipWeapon", function(_, ply)
     
     OPIUM_UI:EquipWeapon(ply, class)
 end)
-
-
-
-
+

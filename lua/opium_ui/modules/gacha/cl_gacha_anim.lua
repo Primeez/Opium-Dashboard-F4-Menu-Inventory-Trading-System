@@ -1,23 +1,16 @@
---[[
-    Opium's UI - Gacha Animation
-    Fullscreen Custom-style animated reveal
-]]
-
 OPIUM_UI.GachaAnim = {}
 
---- Get the color for a rarity level
 function OPIUM_UI.GachaAnim:GetRarityColor(rarity)
     local colors = {
         common       = Color(180, 180, 180),
         rare         = Color(59, 130, 246),
         epic         = Color(138, 43, 226),
         legend       = Color(255, 185, 50),
-        transcendent = Color(255, 60, 100), -- Intense Pinkish Red for ultimate rarity
+        transcendent = Color(255, 60, 100), 
     }
     return colors[rarity] or colors.common
 end
 
---- Get rarity display name
 function OPIUM_UI.GachaAnim:GetRarityName(rarity)
     local names = {
         common       = "Commun",
@@ -29,7 +22,6 @@ function OPIUM_UI.GachaAnim:GetRarityName(rarity)
     return names[rarity] or "Commun"
 end
 
---- Get rarity icon
 function OPIUM_UI.GachaAnim:GetRarityIcon(rarity)
     if not OPIUM_UI.GachaAnim.RarityIcons then
         OPIUM_UI.GachaAnim.RarityIcons = {
@@ -49,11 +41,10 @@ hook.Add("OnPlayerChat", "OpiumUI_ForceTranscendentCommand", function(ply, text)
     if ply == LocalPlayer() and string.lower(text) == "/force_transcendant" then
         OPIUM_UI.TestForceTranscendent = not OPIUM_UI.TestForceTranscendent
         chat.AddText(Color(255, 60, 100), "[Opium Gacha] ", color_white, "Force Transcendant (100% Drop): " .. (OPIUM_UI.TestForceTranscendent and "ACTIVÉ" or "DÉSACTIVÉ"))
-        return true -- Hide from public chat
+        return true 
     end
 end)
 
---- Generate mock results for testing
 function OPIUM_UI.GachaAnim:MockResults(count)
     local pool = {
         { name = "Itadori Yuji",      rarity = "rare" },
@@ -78,44 +69,40 @@ function OPIUM_UI.GachaAnim:MockResults(count)
         local roll = math.random(1, 100)
         local pick
         if roll <= 2 then
-            pick = pool[4] -- transcendent (Gojo) 2%
+            pick = pool[4] 
         elseif roll <= 8 then
-            pick = pool[5] -- legend (Sukuna) 6%
+            pick = pool[5] 
         elseif roll <= 20 then
-            pick = pool[math.random(6, 7)] -- epic 12%
+            pick = pool[math.random(6, 7)] 
         elseif roll <= 55 then
-            pick = pool[math.random(1, 3)] -- rare 35%
+            pick = pool[math.random(1, 3)] 
         else
-            pick = pool[math.random(8, 10)] -- common 45%
+            pick = pool[math.random(8, 10)] 
         end
         table.insert(results, { name = pick.name, rarity = pick.rarity })
     end
     return results
 end
 
---- Play the full summoning animation
 function OPIUM_UI.GachaAnim:Play(results)
     local T = OPIUM_UI.Theme
 
-    -- Create fullscreen overlay
     local overlay = vgui.Create("DPanel")
     overlay:SetSize(ScrW(), ScrH())
     overlay:MakePopup()
     overlay:SetKeyboardInputEnabled(false)
     overlay.StartTime = CurTime()
-    overlay.Phase = 1  -- 1=buildup, 2=flash, 3=reveal
+    overlay.Phase = 1  
     overlay.Results = results
     overlay.RevealIndex = 0
     overlay.LastReveal = 0
     overlay.T = T
 
-    -- Sort by rarity (best last)
     local rarityOrder = { common = 1, rare = 2, epic = 3, legend = 4, transcendent = 5 }
     table.sort(overlay.Results, function(a, b)
         return (rarityOrder[a.rarity] or 0) < (rarityOrder[b.rarity] or 0)
     end)
 
-    -- Detect if we have any transcendent cards (for Phase 4)
     overlay.HasTranscendent = false
     for _, res in ipairs(overlay.Results) do
         if res.rarity == "transcendent" then
@@ -124,12 +111,6 @@ function OPIUM_UI.GachaAnim:Play(results)
         end
     end
 
-    -- Phase descriptions:
-    -- 1: Buildup
-    -- 2: Flash
-    -- 3: Reveal cards
-    -- 4: Transcendent solo presentation
-    -- 5: Final layout summary
     overlay.Phase = 1
 
     overlay.Think = function(pnl)
@@ -154,7 +135,6 @@ function OPIUM_UI.GachaAnim:Play(results)
                     pnl.LastReveal = CurTime()
                     surface.PlaySound("buttons/button9.wav")
                     
-                    -- NEW: Auto transition to Phase 4 on transcendent draw
                     if pnl.Results[pnl.RevealIndex].rarity == "transcendent" then
                         pnl.Phase = 4
                         pnl.TranscendentStart = CurTime()
@@ -163,7 +143,7 @@ function OPIUM_UI.GachaAnim:Play(results)
                     end
                 end
             else
-                -- Auto transition to Phase 5 when all cards are revealed and no transcendent stopped it
+                
                 if CurTime() - pnl.LastReveal > 1.2 then
                     pnl.Phase = 5
                     pnl.Phase5TransitionStart = CurTime()
@@ -175,10 +155,10 @@ function OPIUM_UI.GachaAnim:Play(results)
     overlay.OnMousePressed = function(pnl, key)
         if pnl.Phase == 3 then
             if pnl.RevealIndex < #pnl.Results then
-                -- Still revealing? Skip remainder of drawing
+                
                 pnl.RevealIndex = #pnl.Results
             else
-                -- Finished revealing, advance to next step
+                
                 if pnl.HasTranscendent then
                     pnl.Phase = 4
                     pnl.TranscendentStart = CurTime()
@@ -192,10 +172,10 @@ function OPIUM_UI.GachaAnim:Play(results)
                 end
             end
         elseif pnl.Phase == 4 then
-            -- Click to transition to Phase 5
+            
             pnl.Phase = 5
-            pnl.RevealIndex = #pnl.Results -- Just in case
-            pnl.Phase5TransitionStart = CurTime() -- Start transition animation
+            pnl.RevealIndex = #pnl.Results 
+            pnl.Phase5TransitionStart = CurTime() 
         elseif pnl.Phase == 5 then
             local p5Elapsed = CurTime() - (pnl.Phase5TransitionStart or 0)
             if p5Elapsed > 0.5 then
@@ -210,9 +190,6 @@ function OPIUM_UI.GachaAnim:Play(results)
         local elapsed = time - pnl.StartTime
         local cx, cy = w / 2, h / 2
 
-        -- ═══════════════════════════════════
-        -- PHASE 1: CURSED ENERGY BUILDUP
-        -- ═══════════════════════════════════
         if pnl.Phase == 1 then
             local bgAlpha = math.min(elapsed / 2 * 220, 220)
             surface.SetDrawColor(5, 2, 15, bgAlpha)
@@ -261,7 +238,7 @@ function OPIUM_UI.GachaAnim:Play(results)
 
             if intensity > 0.5 then
                 local textFade = (intensity - 0.5) * 2
-                T:DrawTextShadow("Tirage en cours", "OpiumUI_GachaTitle", cx, cy + 80,
+                T:DrawTextShadow(OPIUM_UI:Lang("gacha_rolling"), "OpiumUI_GachaTitle", cx, cy + 80,
                     ColorAlpha(T.AccentGold, textFade * 200), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
 
@@ -272,9 +249,6 @@ function OPIUM_UI.GachaAnim:Play(results)
                 pnl:SetPos(ox, oy)
             end
 
-        -- ═══════════════════════════════════
-        -- PHASE 2: FLASH
-        -- ═══════════════════════════════════
         elseif pnl.Phase == 2 then
             pnl:SetPos(0, 0)
 
@@ -299,11 +273,8 @@ function OPIUM_UI.GachaAnim:Play(results)
                     ColorAlpha(T.AccentGold, ringAlpha))
             end
 
-        -- ═══════════════════════════════════
-        -- PHASE 3: CARD REVEAL (and PHASE 5 Final)
-        -- ═══════════════════════════════════
         elseif pnl.Phase == 3 or pnl.Phase == 5 then
-            -- Blur the background to focus on cards
+            
             local blurMat = OPIUM_UI._blurMat
             if not blurMat then
                 OPIUM_UI._blurMat = Material("pp/blurscreen")
@@ -320,7 +291,6 @@ function OPIUM_UI.GachaAnim:Play(results)
                 surface.DrawTexturedRect(0, 0, w, h)
             end
             
-            -- Darken the blur
             surface.SetDrawColor(8, 4, 18, 220)
             surface.DrawRect(0, 0, w, h)
 
@@ -359,7 +329,7 @@ function OPIUM_UI.GachaAnim:Play(results)
             local spacing = 20
             
             local numCards = #pnl.Results
-            -- Logic to separate normal cards from transcendent in Phase 5
+            
             local regularCards = {}
             local transCards = {}
             
@@ -418,7 +388,6 @@ function OPIUM_UI.GachaAnim:Play(results)
                 end
             end
 
-            -- Depending on Phase, we draw a different subset or in a different layout
             local drawIndices = {}
             if pnl.Phase == 3 then
                 for i = 1, pnl.RevealIndex do table.insert(drawIndices, i) end
@@ -432,7 +401,6 @@ function OPIUM_UI.GachaAnim:Play(results)
                 local rarityCol = OPIUM_UI.GachaAnim:GetRarityColor(result.rarity)
                 local shapeNorm = pnl.ShardShapes[i]
                 
-                -- Only move Transcendent cards to the bottom if there are actually regular cards above them (not a x1 pull)
                 local isTransAtBottom = (pnl.Phase == 5 and result.rarity == "transcendent" and #regularCards > 0)
                 
                 local row, col, cardsInThisRow
@@ -444,7 +412,7 @@ function OPIUM_UI.GachaAnim:Play(results)
                     local totalNormal = (pnl.Phase == 5) and #regularCards or numCards
                     cardsInThisRow = (row == 1) and cardsPerRow or (totalNormal - cardsPerRow)
                 else
-                    -- For transcendent cards at the bottom
+                    
                     row = 3
                     local tIdx = 1
                     for ti, ori in ipairs(transCards) do if ori == i then tIdx = ti break end end
@@ -459,7 +427,7 @@ function OPIUM_UI.GachaAnim:Play(results)
                 
                 local rowSpacing = 30
                 local totalH = numRows * cardH + (numRows - 1) * rowSpacing
-                -- If we have transcendent cards below, we bump the main grid up slightly
+                
                 local startY = cy - totalH / 2
                 if pnl.Phase == 5 and #transCards > 0 then
                     startY = startY - 80
@@ -468,11 +436,10 @@ function OPIUM_UI.GachaAnim:Play(results)
                 local cardY = startY + (row - 1) * (cardH + rowSpacing)
                 
                 if isTransAtBottom then
-                    -- Position transcendent cards in the 3rd row but with extra gap
+                    
                     cardY = startY + 2 * (cardH + rowSpacing) + 20
                 end
                 
-                -- INTERPOLATE FROM PHASE 4 IF TRANSITIONING
                 local drawCardW = cardW
                 local drawCardH = cardH
                 local drawAlpha = 255
@@ -482,11 +449,11 @@ function OPIUM_UI.GachaAnim:Play(results)
                 
                 if isTransitioning then
                     local p5Elapsed = time - pnl.Phase5TransitionStart
-                    local rawProg = math.Clamp(p5Elapsed * 2, 0, 1) -- 0.5s transition
+                    local rawProg = math.Clamp(p5Elapsed * 2, 0, 1) 
                     transProg = math.ease.InOutCubic(rawProg)
                     
                     if isTransAtBottom then
-                        -- Transcendent card moving from center to bottom row
+                        
                         local originW = h * 0.55 * 0.6
                         local originH = h * 0.55
                         local originX = cx - originW / 2
@@ -497,39 +464,36 @@ function OPIUM_UI.GachaAnim:Play(results)
                         drawCardW = originW + (cardW - originW) * transProg
                         drawCardH = originH + (cardH - originH) * transProg
                     else
-                        -- If coming from Phase 4, the regular cards need to fade in.
-                        -- If coming from Phase 3, they are already visible. We can check pnl.HasTranscendent.
+                        
                         if pnl.HasTranscendent then
                             drawAlpha = 255 * transProg
                         else
-                            drawAlpha = 255 -- don't fade, they are already there
+                            drawAlpha = 255 
                         end
                     end
                 end
 
                 local cardAge = time - (pnl.RevealStart + (i - 1) * 0.6)
-                if pnl.Phase == 5 then cardAge = 1 end -- fully revealed
+                if pnl.Phase == 5 then cardAge = 1 end 
                 
                 local slideIn = pnl.Phase == 5 and 1 or math.min(cardAge * 4, 1)
                 local popInScale = 1
                 
                 if pnl.Phase == 5 and not isTransitioning then
-                    -- Floating animation after transition
+                    
                     local floatY = math.sin(time * 1.5 + i * 0.5) * 12
                     cardY = cardY + floatY
                 elseif pnl.Phase == 3 then
-                    -- Bounce down for phase 3 reveals using OutBack easing for a fluid snap
+                    
                     local easeSlide = math.ease.OutBack(slideIn)
                     cardY = cardY + (1 - easeSlide) * 150
                     
-                    -- Start floating immediately once settled in Phase 3
                     if slideIn >= 1 then
                         local floatY = math.sin(time * 1.5 + i * 0.5) * 12
                         cardY = cardY + floatY
                     end
                 elseif pnl.Phase == 5 and isTransitioning then
-                    -- If we are transitioning, only hold the Transcendent card still.
-                    -- Normal cards should keep floating if they are fully visible.
+                    
                     if not isTransAtBottom then
                         local floatY = math.sin(time * 1.5 + i * 0.5) * 12
                         cardY = cardY + floatY
@@ -538,7 +502,6 @@ function OPIUM_UI.GachaAnim:Play(results)
 
                 local cardAlpha = (pnl.Phase == 5 and not isTransAtBottom) and drawAlpha or (slideIn * 255)
                 
-                -- HOVER MECHANIC
                 pnl.HoverScales = pnl.HoverScales or {}
                 local currentScale = pnl.HoverScales[i] or 1
                 local isHovered = false
@@ -549,11 +512,9 @@ function OPIUM_UI.GachaAnim:Play(results)
                     local hitY = (my >= cardY) and (my <= cardY + cardH)
                     if hitX and hitY then
                         isHovered = true
-                        pnl.HoveredCard = i -- Track which card to draw tooltip for
+                        pnl.HoveredCard = i 
                     elseif pnl.HoveredCard == i then
-                        -- If we were hovering this card but no longer are, clear it.
-                        -- Note: we only clear it if we are the one who was hovered, to prevent
-                        -- another card from clearing our newly set hover state.
+                        
                         pnl.HoveredCard = nil 
                     end
                 end
@@ -565,7 +526,6 @@ function OPIUM_UI.GachaAnim:Play(results)
                 local sclW = drawCardW * scl
                 local sclH = drawCardH * scl
                 
-                -- Center the scale offset
                 local offX = (sclW - drawCardW) / 2
                 local offY = (sclH - drawCardH) / 2
                 
@@ -579,7 +539,6 @@ function OPIUM_UI.GachaAnim:Play(results)
                     { x = math.Round(cX + shapeNorm[4].u * sclW), y = math.Round(cY + shapeNorm[4].v * sclH) },
                 }
                 
-                -- Store the final screen bounds for the tooltip later
                 if isHovered then
                     pnl.HoverX = math.Round(cX + sclW / 2)
                     pnl.HoverYTop = math.Round(cY)
@@ -591,7 +550,6 @@ function OPIUM_UI.GachaAnim:Play(results)
                 local midX = math.Round((poly[1].x + poly[2].x + poly[3].x + poly[4].x) / 4)
                 local midY = math.Round((poly[1].y + poly[2].y + poly[3].y + poly[4].y) / 4)
 
-                -- 3D Drop Shadow effect (Static, no pulsing glow)
                 draw.NoTexture()
                 local shadowLayers = 6
                 for s = 1, shadowLayers do
@@ -599,7 +557,7 @@ function OPIUM_UI.GachaAnim:Play(results)
                     surface.SetDrawColor(0, 0, 0, shadowAlpha)
                     
                     local shadowPoly = {}
-                    local sOffset = s * 2 -- Expands downward and outward
+                    local sOffset = s * 2 
                     for p = 1, #poly do
                         local px, py = poly[p].x, poly[p].y
                         local dx = (px - midX) * 0.05
@@ -624,10 +582,9 @@ function OPIUM_UI.GachaAnim:Play(results)
                         { x = poly[4].x, y = poly[4].y, u = shapeNorm[4].u, v = shapeNorm[4].v },
                     })
                 else
-                    -- PROCEDURAL BACKGROUND FALLBACK
+                    
                     local rCol = (result.rarity == "transcendent" or result.rarity == "legend") and T.AccentGold or rarityCol
                     
-                    -- Gradient glow
                     local gradMat = Material("gui/gradient_up")
                     if not gradMat:IsError() then
                         surface.SetMaterial(gradMat)
@@ -640,12 +597,11 @@ function OPIUM_UI.GachaAnim:Play(results)
                         })
                     end
                     
-                    -- Rarity Icon in center
                     local iconMat = self:GetRarityIcon(result.rarity)
                     if iconMat and not iconMat:IsError() then
                         surface.SetMaterial(iconMat)
                         surface.SetDrawColor(255, 255, 255, 60 * slideIn)
-                        -- Calculate bounds of the polygon for centering
+                        
                         local minX, maxX = poly[1].x, poly[1].x
                         local minY, maxY = poly[1].y, poly[1].y
                         for p=2,4 do
@@ -658,7 +614,6 @@ function OPIUM_UI.GachaAnim:Play(results)
                         local pWidth = maxX - minX
                         local pHeight = maxY - minY
                         
-                        -- Center icon with 1:1 aspect ratio based on width
                         local iconSize = pWidth * 0.6
                         
                         surface.SetMaterial(iconMat)
@@ -688,16 +643,17 @@ function OPIUM_UI.GachaAnim:Play(results)
                 
                 render.SetStencilCompareFunction(STENCIL_EQUAL)
 
-                for gy = 0, gradientH do
-                    local gAlpha = (gy / gradientH) * 200 * slideIn
+                local gSteps = 12
+                local gStepH = math.max(1, math.ceil(gradientH / gSteps))
+                for gi = 0, gSteps - 1 do
+                    local frac = gi / gSteps
+                    local gAlpha = frac * 200 * slideIn
                     surface.SetDrawColor(6, 3, 15, gAlpha)
-                    local lineY = gradientYMin + gy
-                    surface.DrawLine(cardX - cardW, lineY, cardX + cardW * 2, lineY)
+                    surface.DrawRect(cardX - cardW, gradientYMin + gi * gStepH, cardW * 3, gStepH)
                 end
                 render.SetStencilEnable(false)
 
                 local borderPulse = slideIn * (0.8 + math.sin(time * 3 + i) * 0.2)
-                -- (Flickering border lines removed per user request)
                 
                 local inset = 4
                 local innerPoly = {}
@@ -735,17 +691,17 @@ function OPIUM_UI.GachaAnim:Play(results)
                 
                 render.SetStencilCompareFunction(STENCIL_EQUAL)
 
-                for gy = 0, gradientH do
-                    local gAlpha = (gy / gradientH) * 200 * slideIn
+                local gSteps = 12
+                local gStepH = math.max(1, math.ceil(gradientH / gSteps))
+                for gi = 0, gSteps - 1 do
+                    local frac = gi / gSteps
+                    local gAlpha = frac * 200 * slideIn
                     surface.SetDrawColor(6, 3, 15, gAlpha)
-                    local lineY = gradientYMin + gy
-                    surface.DrawLine(cardX - cardW, lineY, cardX + cardW * 2, lineY)
+                    surface.DrawRect(cardX - cardW, gradientYMin + gi * gStepH, cardW * 3, gStepH)
                 end
                 
-                -- DISABLE STENCIL HERE so the icon overflowing the top edge is drawn correctly
                 render.SetStencilEnable(false)
 
-                -- Icon at top edge instead of text
                 local topEdgeX = (poly[1].x + poly[2].x) / 2
                 local topEdgeY = (poly[1].y + poly[2].y) / 2
                 
@@ -776,7 +732,6 @@ function OPIUM_UI.GachaAnim:Play(results)
 
             end
 
-            -- Tooltip Drawing (Job Shard Style)
             if pnl.Phase == 5 and pnl.HoveredCard and pnl.HoverX then
                 local res = pnl.Results[pnl.HoveredCard]
                 local rarityColor = OPIUM_UI.GachaAnim:GetRarityColor(res.rarity)
@@ -809,7 +764,7 @@ function OPIUM_UI.GachaAnim:Play(results)
                 local drawArrowLine1, drawArrowLine2
                 
                 if pnl.HoverAtBottom then
-                    -- Transcendent isolated = Right side
+                    
                     ttX = pnl.HoverX + 90
                     ttY = (pnl.HoverYTop + pnl.HoverYBot) / 2 - boxH / 2
                     
@@ -821,7 +776,7 @@ function OPIUM_UI.GachaAnim:Play(results)
                     drawArrowLine1 = { arrowPoly[1], arrowPoly[3] }
                     drawArrowLine2 = { arrowPoly[2], arrowPoly[3] }
                 elseif pnl.HoverRow == 1 and numRows > 1 then
-                    -- Top row = Above card
+                    
                     ttX = pnl.HoverX - boxW / 2
                     ttY = pnl.HoverYTop - boxH - 25
                     
@@ -834,7 +789,7 @@ function OPIUM_UI.GachaAnim:Play(results)
                     drawArrowLine1 = { arrowPoly[1], arrowPoly[3] }
                     drawArrowLine2 = { arrowPoly[2], arrowPoly[3] }
                 else
-                    -- Bottom row = Below card
+                    
                     ttX = pnl.HoverX - boxW / 2
                     ttY = pnl.HoverYBot + 25
                     
@@ -857,12 +812,10 @@ function OPIUM_UI.GachaAnim:Play(results)
                     { x = sx, y = ttY + boxH }
                 }
 
-                -- Draw Box Background
                 draw.NoTexture()
                 surface.SetDrawColor(12, 6, 24, 240)
                 surface.DrawPoly(boxPoly)
 
-                -- Draw Box Border matching rarity
                 surface.SetDrawColor(rarityColor.r, rarityColor.g, rarityColor.b, 150)
                 for i = 1, #boxPoly do
                     local p1 = boxPoly[i]
@@ -870,7 +823,6 @@ function OPIUM_UI.GachaAnim:Play(results)
                     surface.DrawLine(p1.x, p1.y, p2.x, p2.y)
                 end
                 
-                -- Draw Arrow Background and Border
                 if #arrowPoly > 0 then
                     draw.NoTexture()
                     surface.SetDrawColor(12, 6, 24, 240)
@@ -881,31 +833,25 @@ function OPIUM_UI.GachaAnim:Play(results)
                     surface.DrawLine(drawArrowLine2[1].x, drawArrowLine2[1].y, drawArrowLine2[2].x, drawArrowLine2[2].y)
                 end
                 
-                -- Text
                 draw.SimpleText(text1, "OpiumUI_StandardBody", ttX + 15 + skew/2, ttY + 14, rarityColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
                 draw.SimpleText(text2, "OpiumUI_Small", ttX + 15 - skew/2, ttY + 34, T.TextDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             end
 
-            -- Only prompt to close on Phase 5
             if pnl.Phase == 5 then
                 local blink = math.sin(time * 3) * 0.5 + 0.5
-                draw.SimpleText("Cliquez pour fermer", "OpiumUI_Small",
+                draw.SimpleText(OPIUM_UI:Lang("gacha_click_close"), "OpiumUI_Small",
                     w / 2, h - 40,
                     ColorAlpha(T.TextDim, 100 + blink * 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
 
-        -- ═══════════════════════════════════
-        -- PHASE 4: TRANSCENDENT SOLO ANIMATION
-        -- ═══════════════════════════════════
         elseif pnl.Phase == 4 then
             local transElapsed = time - pnl.TranscendentStart
             
-            -- Screen flare/shake for first 0.3s
             if transElapsed < 0.3 then
                 local flareA = 255 * (1 - (transElapsed / 0.3))
                 surface.SetDrawColor(255, 255, 255, flareA)
                 surface.DrawRect(0, 0, w, h)
-                -- Add violent shake to drawing origin
+                
                 local oX, oY = math.Rand(-15, 15) * (1 - transElapsed/0.3), math.Rand(-15, 15) * (1 - transElapsed/0.3)
                 cx, cy = cx + oX, cy + oY
             end
@@ -917,10 +863,9 @@ function OPIUM_UI.GachaAnim:Play(results)
             surface.SetDrawColor(10, 0, 15, bgAlpha)
             surface.DrawRect(0, 0, w, h)
                 
-            -- Slowed down lightning: time factor reduced from 15/20 down to 2/3
             if transElapsed > 0.3 then
                 for l = 1, 6 do
-                    -- Slower blink chance
+                    
                     if math.random() > 0.7 then
                         local ang = (l / 6) * math.pi * 2 + math.Rand(-0.2, 0.2) + time * 0.5
                         local lx, ly = cx, cy
@@ -967,7 +912,6 @@ function OPIUM_UI.GachaAnim:Play(results)
                 { x = math.Round(cardX + shapeNorm[4].u * cardW), y = math.Round(cardY + shapeNorm[4].v * cardH) },
             }
             
-            -- Phase 4 3D Drop Shadow
             local midX = math.Round((poly[1].x + poly[2].x + poly[3].x + poly[4].x) / 4)
             local midY = math.Round((poly[1].y + poly[2].y + poly[3].y + poly[4].y) / 4)
             draw.NoTexture()
@@ -977,7 +921,7 @@ function OPIUM_UI.GachaAnim:Play(results)
                 surface.SetDrawColor(0, 0, 0, shadowAlpha)
                 
                 local shadowPoly = {}
-                local sOffset = s * 4 -- Deeper shadow for larger card
+                local sOffset = s * 4 
                 for p = 1, #poly do
                     local px, py = poly[p].x, poly[p].y
                     local dx = (px - midX) * 0.05
@@ -1001,7 +945,7 @@ function OPIUM_UI.GachaAnim:Play(results)
                     { x = poly[4].x, y = poly[4].y, u = shapeNorm[4].u, v = shapeNorm[4].v },
                 })
             else
-                -- PROCEDURAL BACKGROUND FALLBACK
+                
                 local gradMat = Material("gui/gradient_up")
                 if not gradMat:IsError() then
                     surface.SetMaterial(gradMat)
@@ -1047,7 +991,7 @@ function OPIUM_UI.GachaAnim:Play(results)
             local topEdgeY = (poly[1].y + poly[2].y) / 2
             
             local rarityIcon = OPIUM_UI.GachaAnim:GetRarityIcon(result.rarity)
-            local iconSz = 96 -- larger icon for transcendent card
+            local iconSz = 96 
             local tagY = topEdgeY - iconSz * 0.6
             
             if rarityIcon and not rarityIcon:IsError() then
@@ -1058,14 +1002,11 @@ function OPIUM_UI.GachaAnim:Play(results)
                 
             if transElapsed > 1.5 then
                 local blink = math.sin(time * 3) * 0.5 + 0.5
-                draw.SimpleText("Cliquez pour afficher le tirage complet", "OpiumUI_Small",
+                draw.SimpleText(OPIUM_UI:Lang("gacha_click_skip"), "OpiumUI_Small",
                     w / 2, h - 30,
                     ColorAlpha(T.TextDim, 100 + blink * 100), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
         end
     end
 end
-
-
-
-
+

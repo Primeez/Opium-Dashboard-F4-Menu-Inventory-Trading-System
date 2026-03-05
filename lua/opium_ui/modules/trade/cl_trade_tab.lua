@@ -1,9 +1,3 @@
---[[
-    Opium's UI - Trade Tab
-    The "Trade" section in the F4 Menu to see server players and incoming trade requests.
-    Masterclass JJK-styled with animated player cards and premium request banner.
-]]
-
 local PANEL = {}
 
 function PANEL:Init()
@@ -11,11 +5,8 @@ function PANEL:Init()
     self.D = OPIUM_UI.Draw
 
     self:DockPadding(20, 20, 20, 20)
-    self.Paint = function() end -- Transparent to show F4 frame
+    self.Paint = function() end 
     
-    -- ═══════════════════════════════════
-    -- REQUEST BANNER (gold animated border)
-    -- ═══════════════════════════════════
     self.RequestBanner = vgui.Create("DPanel", self)
     self.RequestBanner:Dock(TOP)
     self.RequestBanner:SetTall(90)
@@ -27,33 +18,26 @@ function PANEL:Init()
         local T = self.T
         local pulse = math.sin(pnl.PulseTime * 3) * 0.5 + 0.5
         
-        -- Background gradient
         draw.RoundedBox(8, 0, 0, w, h, Color(20, 10, 40, 245))
         draw.RoundedBox(8, 0, 0, w, h, Color(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 5 + pulse * 10))
         
-        -- Animated gold border
         surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 60 + pulse * 140)
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         
-        -- Left accent bar
         draw.RoundedBox(2, 0, 8, 4, h - 16, ColorAlpha(T.AccentGold, 200 + pulse * 55))
         
-        -- Glow behind accent bar
         surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 30 + pulse * 40)
         surface.DrawRect(0, 8, 8, h - 16)
         
-        -- Title
-        T:DrawTextShadow("⟐ NOUVELLE DEMANDE D'ÉCHANGE", "OpiumUI_Body", 25, 28, T.AccentGold, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 2)
+        T:DrawTextShadow(OPIUM_UI:Lang("trade_new_request") or "⟐ NOUVELLE DEMANDE D'ÉCHANGE", "OpiumUI_Body", 25, 28, T.AccentGold, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER, 2)
         
-        -- Sender name
-        local senderText = "Utilisateur inconnu souhaite échanger avec vous."
+        local senderText = OPIUM_UI:Lang("trade_request_unknown") or "Utilisateur inconnu souhaite échanger avec vous."
         if OPIUM_UI.TradeRequests and OPIUM_UI.TradeRequests[1] and IsValid(OPIUM_UI.TradeRequests[1]) then
-            senderText = OPIUM_UI.TradeRequests[1]:Nick() .. " souhaite échanger avec vous."
+            senderText = string.format(OPIUM_UI:Lang("trade_request_from") or "%s souhaite échanger avec vous.", OPIUM_UI.TradeRequests[1]:Nick())
         end
         T:DrawTextShadow(senderText, "OpiumUI_Small", 25, 58, T.Text, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
     
-    -- Accept Button
     local btnAccept = vgui.Create("DButton", self.RequestBanner)
     btnAccept:Dock(RIGHT)
     btnAccept:SetWide(160)
@@ -67,14 +51,13 @@ function PANEL:Init()
         
         draw.RoundedBox(6, 0, 0, w, h, Color(15, 50, 15, 200 + hf * 55))
         
-        -- ✨ Shimmer sweep on the accept button
         local D = OPIUM_UI.Draw
         D:Shimmer(0, 0, w, h, ColorAlpha(T.Success, 8 + hf * 8), 0.3, 20, 45, 0.5)
         
         surface.SetDrawColor(T.Success.r, T.Success.g, T.Success.b, 60 + hf * 195)
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         
-        T:DrawTextShadow("✓ Accepter", "OpiumUI_Button", w/2, h/2, ColorAlpha(T.Success, 200 + hf * 55), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        T:DrawTextShadow(OPIUM_UI:Lang("trade_accept") or "✓ Accepter", "OpiumUI_Button", w/2, h/2, ColorAlpha(T.Success, 200 + hf * 55), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     btnAccept.DoClick = function()
         local sender = OPIUM_UI.TradeRequests[1]
@@ -87,7 +70,6 @@ function PANEL:Init()
             OPIUM_UI.TradeRequestActive = false
         end
         
-        -- Update navbar badge
         if IsValid(OPIUM_UI.Menu) and IsValid(OPIUM_UI.Menu.Navbar) then
             OPIUM_UI.Menu.Navbar:SetTabBadge("trade", #OPIUM_UI.TradeRequests)
         end
@@ -104,7 +86,6 @@ function PANEL:Init()
         end
     end
     
-    -- Decline Button
     local btnDecline = vgui.Create("DButton", self.RequestBanner)
     btnDecline:Dock(RIGHT)
     btnDecline:SetWide(140)
@@ -118,7 +99,6 @@ function PANEL:Init()
         
         draw.RoundedBox(6, 0, 0, w, h, Color(45, 10, 10, 180 + hf * 75))
         
-        -- ✨ Sweep line on hover
         if hf > 0.05 then
             local D = OPIUM_UI.Draw
             D:SweepLine(0, 0, w, h, ColorAlpha(T.Danger, hf * 30), 1.5, 2, 12, 0.4)
@@ -127,7 +107,7 @@ function PANEL:Init()
         surface.SetDrawColor(T.Danger.r, T.Danger.g, T.Danger.b, 40 + hf * 160)
         surface.DrawOutlinedRect(0, 0, w, h, 2)
         
-        T:DrawTextShadow("✕ Refuser", "OpiumUI_Button", w/2, h/2, ColorAlpha(T.Danger, 180 + hf * 75), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        T:DrawTextShadow(OPIUM_UI:Lang("trade_decline") or "✕ Refuser", "OpiumUI_Button", w/2, h/2, ColorAlpha(T.Danger, 180 + hf * 75), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     btnDecline.DoClick = function()
         if #OPIUM_UI.TradeRequests > 0 then
@@ -138,7 +118,6 @@ function PANEL:Init()
             OPIUM_UI.TradeRequestActive = false
         end
         
-        -- Update navbar badge
         if IsValid(OPIUM_UI.Menu) and IsValid(OPIUM_UI.Menu.Navbar) then
             OPIUM_UI.Menu.Navbar:SetTabBadge("trade", #OPIUM_UI.TradeRequests)
         end
@@ -146,18 +125,14 @@ function PANEL:Init()
         net.SendToServer()
     end
     
-    -- ═══════════════════════════════════
-    -- SECTION HEADER
-    -- ═══════════════════════════════════
     local headerPanel = vgui.Create("DPanel", self)
     headerPanel:Dock(TOP)
     headerPanel:SetTall(40)
     headerPanel:DockMargin(0, 0, 0, 15)
     headerPanel.Paint = function(pnl, w, h)
         local T = self.T
-        T:DrawTextShadow("JOUEURS SUR LE SERVEUR", "OpiumUI_SubHeader", 0, h/2, T.Text, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        T:DrawTextShadow(OPIUM_UI:Lang("trade_players_server"), "OpiumUI_SubHeader", 0, h/2, T.Text, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         
-        -- Decorative line
         surface.SetFont("OpiumUI_SubHeader")
         local tw = surface.GetTextSize("JOUEURS SUR LE SERVEUR")
         local lineW = w - tw - 20
@@ -171,7 +146,6 @@ function PANEL:Init()
         end
     end
     
-    -- ScrollPanel for players
     self.PlayerList = vgui.Create("OpiumUI_ScrollPanel", self)
     self.PlayerList:Dock(FILL)
     
@@ -202,7 +176,6 @@ function PANEL:Think()
         self:InvalidateLayout()
     end
     
-    -- Cleanup invalid requests
     if showBanner and not IsValid(OPIUM_UI.TradeRequests[1]) then
         table.remove(OPIUM_UI.TradeRequests, 1)
         if #OPIUM_UI.TradeRequests == 0 then
@@ -232,34 +205,27 @@ function PANEL:RefreshPlayers()
                 s.HoverFrac = OPIUM_UI.Anim:SmoothLerp(s.HoverFrac, s:IsHovered() and 1 or 0, 12)
                 local hf = s.HoverFrac
                 
-                -- Base glass panel
                 draw.RoundedBox(6, 0, 0, w, h, Color(12, 6, 25, 230))
                 draw.RoundedBox(6, 0, 0, w, h, Color(25, 15, 50, hf * 120))
                 
-                -- Left accent bar with glow
                 local barColor = T.AccentGold
                 draw.RoundedBox(2, 0, 6, 4, h - 12, ColorAlpha(barColor, 60 + hf * 195))
                 
-                -- Glow spread behind bar
                 if hf > 0.01 then
                     surface.SetDrawColor(barColor.r, barColor.g, barColor.b, hf * 25)
                     surface.DrawRect(0, 6, 12, h - 12)
                 end
                 
-                -- Border
                 surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, 15 + hf * 80)
                 surface.DrawOutlinedRect(0, 0, w, h, 1)
                 
-                -- Avatar background ring
                 draw.RoundedBox(4, 12, 12, 52, 52, Color(0, 0, 0, 200))
                 surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 20 + hf * 60)
                 surface.DrawOutlinedRect(11, 11, 54, 54, 1)
                 
-                -- Player Name
                 T:DrawTextShadow(ply:Nick(), "OpiumUI_Body", 80, h/2 - 8, T.Text, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
                 
-                -- Job
-                local jobName = "Citoyen"
+                local jobName = OPIUM_UI:Lang("trade_citizen") or "Citoyen"
                 local jobColor = Color(200,200,200)
                 if ply.getJobTable then
                     local job = ply:getJobTable()
@@ -271,13 +237,11 @@ function PANEL:RefreshPlayers()
                 T:DrawTextShadow(jobName, "OpiumUI_Body", 80, h/2 + 16, ColorAlpha(jobColor, 180), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             end
             
-            -- Avatar
             local avatar = vgui.Create("AvatarImage", pnl)
             avatar:SetSize(46, 46)
             avatar:SetPos(15, 15)
             avatar:SetPlayer(ply, 64)
             
-            -- Trade Button
             OPIUM_UI.TradeWaitingOutbox = OPIUM_UI.TradeWaitingOutbox or {}
             
             local btnTrade = vgui.Create("DButton", pnl)
@@ -303,7 +267,6 @@ function PANEL:RefreshPlayers()
                 
                 draw.RoundedBox(6, 0, 0, w, h, bgColor)
                 
-                -- ✨ Shimmer on hover (gold diagonal bars)
                 if hf > 0.01 and not btn.IsWaiting then
                     local D = OPIUM_UI.Draw
                     D:Shimmer(0, 0, w, h, ColorAlpha(borderColor, hf * 12), 0.3, 18, 40, 0.5)
@@ -312,7 +275,7 @@ function PANEL:RefreshPlayers()
                 surface.SetDrawColor(borderColor.r, borderColor.g, borderColor.b, 50 + hf * 150)
                 surface.DrawOutlinedRect(0, 0, w, h, 2)
                 
-                local text = btn.IsWaiting and "En attente..." or "⟐ Proposer l'échange"
+                local text = btn.IsWaiting and (OPIUM_UI:Lang("trade_btn_waiting") or "En attente...") or (OPIUM_UI:Lang("trade_propose") or "⟐ Proposer l'échange")
                 local textAlpha = btn.IsWaiting and 150 or (200 + hf * 55)
                 T:DrawTextShadow(text, "OpiumUI_Button", w/2, h/2, ColorAlpha(borderColor, textAlpha), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
@@ -324,7 +287,7 @@ function PANEL:RefreshPlayers()
                 net.SendToServer()
                 btnTrade.IsWaiting = true
                 OPIUM_UI.TradeWaitingOutbox[ply] = CurTime() + 8
-                -- Managed by TradeWaitingOutbox instead of timer
+                
             end
         end
     end
@@ -336,13 +299,10 @@ function PANEL:RefreshPlayers()
         lblEmpty.Paint = function(pnl, w, h)
             local T = self.T
             draw.RoundedBox(6, 0, 0, w, h, Color(12, 6, 25, 150))
-            T:DrawTextShadow("Aucun autre joueur sur le serveur.", "OpiumUI_Body", w/2, h/2, T.TextDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+            T:DrawTextShadow(OPIUM_UI:Lang("trade_no_other_players"), "OpiumUI_Body", w/2, h/2, T.TextDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
         end
     end
 end
 
 vgui.Register("OpiumUI_TradeTab", PANEL, "DPanel")
-
-
-
-
+

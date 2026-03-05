@@ -1,8 +1,3 @@
---[[
-    Opium's UI - Styled Button Component
-    A beautiful button with hover/click animations
-]]
-
 local PANEL = {}
 
 function PANEL:Init()
@@ -80,7 +75,6 @@ end
 function PANEL:Paint(w, h)
     local T = self.T
 
-    -- Background color with hover interpolation
     local bgColor
     if self.Disabled then
         bgColor = Color(60, 60, 60, 200)
@@ -88,25 +82,20 @@ function PANEL:Paint(w, h)
         bgColor = T:LerpColor(self.HoverFrac, self.ColorNormal, self.ColorHover)
     end
 
-    -- Click scale effect
     local shrink = self.ClickFrac * 2
     local x, y = shrink, shrink
     local bw, bh = w - shrink * 2, h - shrink * 2
 
-    -- Draw shadow
     draw.RoundedBox(8, x + 2, y + 2, bw, bh, T.Shadow)
 
-    -- Draw button
     draw.RoundedBox(8, x, y, bw, bh, bgColor)
 
-    -- Hover glow border
     if self.HoverFrac > 0.01 and not self.Disabled then
         local glowAlpha = self.HoverFrac * 80
         surface.SetDrawColor(ColorAlpha(self.ColorHover, glowAlpha))
         surface.DrawOutlinedRect(x, y, bw, bh, 1)
     end
 
-    -- Icon + Text
     local textColor = self.Disabled and T.TextDim or T.Text
 
     if self.Icon then
@@ -130,7 +119,4 @@ function PANEL:Paint(w, h)
 end
 
 vgui.Register("OpiumUI_Button", PANEL, "DButton")
-
-
-
-
+

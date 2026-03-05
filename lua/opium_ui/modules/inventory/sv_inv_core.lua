@@ -1,7 +1,3 @@
---[[
-    Opium's UI - SWEP Inventory Core Logic
-]]
-
 if not SERVER then return end
 
 util.AddNetworkString("OpiumUI_InvSync")
@@ -10,7 +6,6 @@ util.AddNetworkString("OpiumUI_InvEquipWeapon")
 
 OPIUM_UI.Inventories = OPIUM_UI.Inventories or {}
 
---- Get a player's stored weapon count
 function OPIUM_UI:GetInventoryCount(ply)
     local inv = self:GetInventory(ply)
     local count = 0
@@ -18,7 +13,6 @@ function OPIUM_UI:GetInventoryCount(ply)
     return count
 end
 
---- Store an equipped weapon into the inventory
 function OPIUM_UI:StoreWeapon(ply, class)
     if not IsValid(ply) or not ply:IsPlayer() then return false end
     if not isstring(class) or #class == 0 or #class > 128 then return false end
@@ -29,22 +23,20 @@ function OPIUM_UI:StoreWeapon(ply, class)
     
     if table.HasValue(blacklist, class) then
         if DarkRP and DarkRP.notify then
-            DarkRP.notify(ply, 1, 4, "Vous ne pouvez pas ranger cette arme.")
+            DarkRP.notify(ply, 1, 4, OPIUM_UI:Lang("inv_cannot_store") or "You cannot store this weapon.")
         end
         return false
     end
 
     local inv = self:GetInventory(ply)
     
-    -- Compter les slots utilisés (par arme unique)
     local maxSlots = cfg.SlotCount or 24
     local currentCount = 0
     for k, v in pairs(inv) do currentCount = currentCount + 1 end
     
-    -- Si on n'a pas l'arme et que l'inventaire est plein
     if not inv[class] and currentCount >= maxSlots then
         if DarkRP and DarkRP.notify then
-            DarkRP.notify(ply, 1, 4, "Votre inventaire est plein.")
+            DarkRP.notify(ply, 1, 4, OPIUM_UI:Lang("inv_is_full") or "Your inventory is full.")
         end
         return false
     end
@@ -55,7 +47,6 @@ function OPIUM_UI:StoreWeapon(ply, class)
     local clip1 = wep:Clip1()
     local clip2 = wep:Clip2()
 
-    -- Seulement mtn on lui retire
     ply:StripWeapon(class)
 
     if inv[class] then
@@ -77,7 +68,6 @@ function OPIUM_UI:StoreWeapon(ply, class)
     return true
 end
 
---- Equip a weapon from the inventory
 function OPIUM_UI:EquipWeapon(ply, class)
     if not IsValid(ply) or not ply:IsPlayer() then return false end
     if not isstring(class) or #class == 0 or #class > 128 then return false end
@@ -104,7 +94,6 @@ function OPIUM_UI:EquipWeapon(ply, class)
     return true
 end
 
---- Sync inventory to client
 function OPIUM_UI:SyncInventory(ply)
     if not IsValid(ply) then return end
     local inv = self:GetInventory(ply)
@@ -141,7 +130,4 @@ end)
 net.Receive("OpiumUI_InvSync", function(_, ply)
     if IsValid(ply) then OPIUM_UI:SyncInventory(ply) end
 end)
-
-
-
-
+

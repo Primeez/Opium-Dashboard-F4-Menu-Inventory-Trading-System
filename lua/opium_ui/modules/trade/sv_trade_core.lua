@@ -1,7 +1,3 @@
---[[
-    Opium's UI - Trade System Core Logic
-]]
-
 if not SERVER then return end
 
 util.AddNetworkString("OpiumUI_TradeRequest")
@@ -40,17 +36,15 @@ function OPIUM_UI:SyncTradeState(sessionID)
     local ply2 = session.ply2
     
     if not IsValid(ply1) or not IsValid(ply2) then
-        self:CancelTrade(sessionID, "L'un des joueurs a quitté.")
+        self:CancelTrade(sessionID, OPIUM_UI:Lang("trade_err_quit") or "L'un des joueurs a quitté.")
         return
     end
 
-    -- Force inventory and cards sync for safety
     self:SyncInventory(ply1)
     self:SyncInventory(ply2)
     self:SyncGachaCards(ply1)
     self:SyncGachaCards(ply2)
 
-    -- Send state to Ply1
     net.Start("OpiumUI_TradeStateSync")
     net.WriteEntity(ply2)
     net.WriteUInt(table.Count(session.items1), 8)
@@ -76,7 +70,6 @@ function OPIUM_UI:SyncTradeState(sessionID)
     net.WriteBool(session.ready2)
     net.Send(ply1)
 
-    -- Send state to Ply2
     net.Start("OpiumUI_TradeStateSync")
     net.WriteEntity(ply1)
     net.WriteUInt(table.Count(session.items2), 8)
@@ -107,13 +100,13 @@ function OPIUM_UI:CancelTrade(sessionID, reason)
 
     if IsValid(session.ply1) then
         net.Start("OpiumUI_TradeCancel")
-        net.WriteString(reason or "Échange annulé.")
+        net.WriteString(reason or OPIUM_UI:Lang("trade_cancelled_msg") or "Échange annulé.")
         net.Send(session.ply1)
     end
 
     if IsValid(session.ply2) then
         net.Start("OpiumUI_TradeCancel")
-        net.WriteString(reason or "Échange annulé.")
+        net.WriteString(reason or OPIUM_UI:Lang("trade_cancelled_msg") or "Échange annulé.")
         net.Send(session.ply2)
     end
 
@@ -133,7 +126,7 @@ function OPIUM_UI:CompleteTrade(sessionID)
     local ply2 = session.ply2
     
     if not IsValid(ply1) or not IsValid(ply2) then
-        self:CancelTrade(sessionID, "Erreur lors de la complétion.")
+        self:CancelTrade(sessionID, OPIUM_UI:Lang("trade_err_error") or "Erreur lors de la complétion.")
         return
     end
 
@@ -144,33 +137,33 @@ function OPIUM_UI:CompleteTrade(sessionID)
     local cards2_all = self:GetGachaCards(ply2)
     
     for itemClass, _ in pairs(session.items1) do
-        if not inv1[itemClass] then return self:CancelTrade(sessionID, ply1:Nick() .. " ne possède plus toutes les armes.") end
+        if not inv1[itemClass] then return self:CancelTrade(sessionID, string.format(OPIUM_UI:Lang("trade_err_no_wep") or "%s ne possède plus toutes les armes.", ply1:Nick())) end
     end
     for itemClass, _ in pairs(session.items2) do
-        if not inv2[itemClass] then return self:CancelTrade(sessionID, ply2:Nick() .. " ne possède plus toutes les armes.") end
+        if not inv2[itemClass] then return self:CancelTrade(sessionID, string.format(OPIUM_UI:Lang("trade_err_no_wep") or "%s ne possède plus toutes les armes.", ply2:Nick())) end
     end
     
     for ci, _ in pairs(session.cards1) do
-        if not cards1_all[ci] then return self:CancelTrade(sessionID, ply1:Nick() .. " ne possède plus toutes les cartes.") end
+        if not cards1_all[ci] then return self:CancelTrade(sessionID, string.format(OPIUM_UI:Lang("trade_err_no_cards") or "%s ne possède plus toutes les cartes.", ply1:Nick())) end
     end
     for ci, _ in pairs(session.cards2) do
-        if not cards2_all[ci] then return self:CancelTrade(sessionID, ply2:Nick() .. " ne possède plus toutes les cartes.") end
+        if not cards2_all[ci] then return self:CancelTrade(sessionID, string.format(OPIUM_UI:Lang("trade_err_no_cards") or "%s ne possède plus toutes les cartes.", ply2:Nick())) end
     end
     
     local maxSlots = (self.Config and self.Config.Inventory and self.Config.Inventory.SlotCount) or 24
     if (self:GetInventoryCount(ply1) - table.Count(session.items1) + table.Count(session.items2)) > maxSlots then
-        return self:CancelTrade(sessionID, ply1:Nick() .. " n'a pas assez de place pour les armes.")
+        return self:CancelTrade(sessionID, string.format(OPIUM_UI:Lang("trade_err_space_wep") or "%s n'a pas assez de place pour les armes.", ply1:Nick()))
     end
     if (self:GetInventoryCount(ply2) - table.Count(session.items2) + table.Count(session.items1)) > maxSlots then
-        return self:CancelTrade(sessionID, ply2:Nick() .. " n'a pas assez de place pour les armes.")
+        return self:CancelTrade(sessionID, string.format(OPIUM_UI:Lang("trade_err_space_wep") or "%s n'a pas assez de place pour les armes.", ply2:Nick()))
     end
     
     local MAX_CARDS = OPIUM_UI.GachaMaxCards or 20
     if (#cards1_all - table.Count(session.cards1) + table.Count(session.cards2)) > MAX_CARDS then
-        return self:CancelTrade(sessionID, ply1:Nick() .. " n'a pas assez de place pour les cartes.")
+        return self:CancelTrade(sessionID, string.format(OPIUM_UI:Lang("trade_err_space_cards") or "%s n'a pas assez de place pour les cartes.", ply1:Nick()))
     end
     if (#cards2_all - table.Count(session.cards2) + table.Count(session.cards1)) > MAX_CARDS then
-        return self:CancelTrade(sessionID, ply2:Nick() .. " n'a pas assez de place pour les cartes.")
+        return self:CancelTrade(sessionID, string.format(OPIUM_UI:Lang("trade_err_space_cards") or "%s n'a pas assez de place pour les cartes.", ply2:Nick()))
     end
 
     for itemClass, _ in pairs(session.items1) do
@@ -213,7 +206,4 @@ function OPIUM_UI:CompleteTrade(sessionID)
     self.TradeSessions[self:GetPlayerID(ply1)] = nil
     self.TradeSessions[self:GetPlayerID(ply2)] = nil
 end
-
-
-
-
+

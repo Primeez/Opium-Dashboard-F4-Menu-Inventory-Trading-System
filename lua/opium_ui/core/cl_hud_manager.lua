@@ -1,8 +1,4 @@
---[[
-    Opium's UI - HUD Manager
-    Gère l'affichage ou la désactivation du HUD personnalisé et des HUDs par défaut.
-]]
-
+-- Hides default DarkRP and GMod HUD elements
 local hideElements = {
     ["DarkRP_HUD"] = true,
     ["DarkRP_EntityDisplay"] = false, 
@@ -17,22 +13,18 @@ local hideElements = {
     ["CHudSecondaryAmmo"] = true
 }
 
--- Masquer les HUDs standards si le HUD personnalisé Opium est activé
+local opium_hud_enabled = GetConVar("opium_hud_enabled")
+
 hook.Add("HUDShouldDraw", "OpiumUI_ToggleDefaultHUD", function(name)
-    if GetConVar("opium_hud_enabled"):GetBool() then
+    if opium_hud_enabled:GetBool() then
         if hideElements[name] then
             return false
         end
     end
 end)
 
--- Hook pour dessiner le futur HUD personnalisé si activé
 hook.Add("HUDPaint", "OpiumUI_CustomHUDDraw", function()
-    if not GetConVar("opium_hud_enabled"):GetBool() then return end
+    if not opium_hud_enabled:GetBool() then return end
     
-    -- Le code de dessin du HUD viendra ici
 end)
-
-
-
 

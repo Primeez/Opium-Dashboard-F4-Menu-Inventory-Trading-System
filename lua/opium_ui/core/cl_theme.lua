@@ -1,20 +1,11 @@
---[[
-    Opium's UI - Theme System
-    Colors, fonts, and drawing helpers
-]]
-
-OPIUM_UI.Theme = {}
+﻿OPIUM_UI.Theme = {}
 
 local T = OPIUM_UI.Theme
-
--------------------------------------------------
--- COLOR PALETTE — Themes Supported
--------------------------------------------------
 
 CreateClientConVar("opium_theme", "default", true, false, "Thème visuel de l'interface (default, tokyopop)")
 
 OPIUM_UI.Themes = {
-    -- Thème classique (Violet/Or)
+    
     ["default"] = {
         Primary       = Color(88, 28, 135),
         Secondary     = Color(30, 10, 60),
@@ -32,22 +23,21 @@ OPIUM_UI.Themes = {
         Shadow        = Color(0, 0, 0, 120)
     },
     
-    -- Thème inspiré de l'image (Masterclass Tokyo Pop Art)
     ["tokyopop"] = {
         Primary       = Color(29, 78, 216),
         Secondary     = Color(15, 23, 42),
         Accent        = Color(225, 29, 72),
-        AccentGold    = Color(249, 115, 22),       -- Orange vibrant (Background style comic)
-        Background    = Color(9, 9, 11, 245),      -- Fond quasi noir
-        Surface       = Color(29, 30, 38, 240),    -- Gris/Bleuté sombre
-        SurfaceLight  = Color(45, 50, 65, 220),    -- Hover panels
-        Text          = Color(250, 250, 250),      -- Blanc pur
-        TextDim       = Color(156, 163, 175),      -- Gris clair
+        AccentGold    = Color(249, 115, 22),       
+        Background    = Color(9, 9, 11, 245),      
+        Surface       = Color(29, 30, 38, 240),    
+        SurfaceLight  = Color(45, 50, 65, 220),    
+        Text          = Color(250, 250, 250),      
+        TextDim       = Color(156, 163, 175),      
         Success       = Color(16, 185, 129),
         Danger        = Color(220, 38, 38),
-        Warning       = Color(245, 158, 11),       -- Jaune-Orange 
-        Border        = Color(225, 29, 72, 80),    -- Bordure rouge semi-transparente
-        Shadow        = Color(0, 0, 0, 150)        -- Ombre un peu plus marquée
+        Warning       = Color(245, 158, 11),       
+        Border        = Color(225, 29, 72, 80),    
+        Shadow        = Color(0, 0, 0, 150)        
     }
 }
 
@@ -80,29 +70,21 @@ cvars.AddChangeCallback("opium_theme", function(convar_name, value_old, value_ne
     ApplyColors(value_new)
 end, "OpiumUI_ThemeWatcher")
 
--------------------------------------------------
--- FONTS (Dynamic system with selector support)
--------------------------------------------------
-
--- Font file is registered in sv_resource_dl.lua
-
--- ConVar for font selection (persisted across sessions)
 CreateClientConVar("opium_font", "Poppins", true, false, "Police d'écriture de l'addon")
 
 OPIUM_UI.FontCatalog = {
-    { id = "Poppins",        name = "Poppins (Défaut)",        desc = "Clean et professionnel" },
+    { id = "Poppins",        name = "font_poppins_name",        desc = "font_poppins_desc" },
 }
 
--- All font definitions — registered with the active font family
 local allFontDefs = {
-    -- Title / UI fonts
+    
     { name = "OpiumUI_Title",      size = 58, weight = 800 },
     { name = "OpiumUI_GachaTitle", size = 42, weight = 800 },
     { name = "OpiumUI_Header",     size = 34, weight = 600 },
     { name = "OpiumUI_SubHeader",  size = 28, weight = 600 },
     { name = "OpiumUI_Body",       size = 26, weight = 500 },
     { name = "OpiumUI_Button",     size = 19, weight = 600 },
-    -- Detail / small fonts
+    
     { name = "OpiumUI_StandardHeader",    size = 34, weight = 700 },
     { name = "OpiumUI_StandardSubHeader", size = 24, weight = 600 },
     { name = "OpiumUI_StandardBody",      size = 18, weight = 500 },
@@ -110,7 +92,6 @@ local allFontDefs = {
     { name = "OpiumUI_Tag",        size = 16, weight = 700 },
 }
 
---- Register (or re-register) ALL fonts with the selected font family
 function OPIUM_UI.RegisterFonts(fontFamily)
     fontFamily = fontFamily or "Poppins"
     
@@ -127,7 +108,6 @@ function OPIUM_UI.RegisterFonts(fontFamily)
     end
 end
 
--- Initial registration from ConVar
 local function InitFonts()
     local selectedFont = GetConVar("opium_font"):GetString()
     OPIUM_UI.RegisterFonts(selectedFont)
@@ -135,26 +115,15 @@ end
 
 InitFonts()
 
--- Re-register fonts when the ConVar changes
 cvars.AddChangeCallback("opium_font", function(_, _, newVal)
     OPIUM_UI.RegisterFonts(newVal)
 end, "OpiumUI_FontWatcher")
 
--------------------------------------------------
--- SOUND HELPERS
--------------------------------------------------
-
--- Use EmitSound on CHAN_AUTO so they don't clip and don't get locked out
 function OPIUM_UI:PlayHoverSound()
     if not IsValid(LocalPlayer()) then return end
     LocalPlayer():EmitSound("scroll_button_opium.mp3", 0, 100, 0.5, CHAN_AUTO)
 end
 
--------------------------------------------------
--- DRAWING HELPERS
--------------------------------------------------
-
---- Draw a rounded rectangle with optional border
 function T:DrawPanel(x, y, w, h, radius, bgColor, borderColor)
     radius = radius or 8
     bgColor = bgColor or self.Surface
@@ -167,28 +136,27 @@ function T:DrawPanel(x, y, w, h, radius, bgColor, borderColor)
     end
 end
 
---- Draw text with shadow
 function T:DrawTextShadow(text, font, x, y, color, alignX, alignY, shadowDist)
     shadowDist = shadowDist or 1
     draw.SimpleText(text, font, x + shadowDist, y + shadowDist, self.Shadow, alignX, alignY)
     draw.SimpleText(text, font, x, y, color, alignX, alignY)
 end
 
---- Get a color with modified alpha
+local _sharedAlphaCol = Color(0, 0, 0, 255)
 function T:ColorAlpha(color, alpha)
-    return Color(color.r, color.g, color.b, alpha)
+    _sharedAlphaCol.r = color.r
+    _sharedAlphaCol.g = color.g
+    _sharedAlphaCol.b = color.b
+    _sharedAlphaCol.a = alpha
+    return _sharedAlphaCol
 end
 
---- Lerp between two colors
+local _sharedLerpCol = Color(0, 0, 0, 255)
 function T:LerpColor(frac, from, to)
-    return Color(
-        Lerp(frac, from.r, to.r),
-        Lerp(frac, from.g, to.g),
-        Lerp(frac, from.b, to.b),
-        Lerp(frac, from.a or 255, to.a or 255)
-    )
+    _sharedLerpCol.r = Lerp(frac, from.r, to.r)
+    _sharedLerpCol.g = Lerp(frac, from.g, to.g)
+    _sharedLerpCol.b = Lerp(frac, from.b, to.b)
+    _sharedLerpCol.a = Lerp(frac, from.a or 255, to.a or 255)
+    return _sharedLerpCol
 end
-
-
-
-
+

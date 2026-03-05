@@ -1,8 +1,3 @@
---[[
-    Opium's UI - Inventory & Gacha Client Networking
-]]
-
--- Network synchronization from Server to Client
 net.Receive("OpiumUI_InvSync", function()
     local count = net.ReadUInt(8)
     OPIUM_UI.Inventories = {}
@@ -24,7 +19,6 @@ net.Receive("OpiumUI_InvSync", function()
     hook.Run("OpiumUI_InventoryUpdated")
 end)
 
--- Gacha card collection sync from server
 OPIUM_UI.GachaCards = OPIUM_UI.GachaCards or {}
 OPIUM_UI.GachaMaxCards = 20
 
@@ -45,7 +39,4 @@ net.Receive("OpiumUI_SyncGachaCards", function()
 
     hook.Run("OpiumUI_GachaCardsUpdated")
 end)
-
-
-
-
+

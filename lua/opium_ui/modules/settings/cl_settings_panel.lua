@@ -1,56 +1,43 @@
---[[
-    Opium's UI - Settings Panel
-    Controls local preferences, such as enabling/disabling the Opium HUD.
-]]
+﻿local PANEL = {}
 
-local PANEL = {}
-
--- Create a local ConVar to store the preference across sessions
-CreateClientConVar("opium_hud_enabled", "1", true, false, "Activer ou désactiver le HUD Opium")
+CreateClientConVar("opium_hud_enabled", "1", true, false, "Enable or disable the Opium HUD")
 
 function PANEL:Init()
     self.T = OPIUM_UI.Theme
 
-    -- Title
     self.Title = vgui.Create("DLabel", self)
-    self.Title:SetText("PARAMÈTRES")
+    self.Title:SetText(string.upper(OPIUM_UI:Lang("settings_title")))
     self.Title:SetFont("OpiumUI_Header")
     self.Title:SetTextColor(self.T.Text)
     self.Title:Dock(TOP)
     self.Title:DockMargin(10, 10, 10, 10)
     self.Title:SetTall(30)
 
-    -- Scroll Area
     self.Scroll = vgui.Create("OpiumUI_ScrollPanel", self)
     self.Scroll:Dock(FILL)
     self.Scroll:DockMargin(10, 0, 10, 10)
 
-    -- HUD Settings Section
-    self:AddCategoryTitle("Interface (HUD)")
+    self:AddCategoryTitle(OPIUM_UI:Lang("settings_hud"))
 
-    -- HUD Toggle Button
     local isHudEnabled = GetConVar("opium_hud_enabled"):GetBool()
-    self:AddToggleOption("Activer le HUD personnalisé", "Activer l'affichage du HUD personnalisé sur votre écran.", isHudEnabled, function(val)
+    self:AddToggleOption(OPIUM_UI:Lang("settings_hud_toggle"), OPIUM_UI:Lang("settings_hud_desc"), isHudEnabled, function(val)
         RunConsoleCommand("opium_hud_enabled", val and "1" or "0")
         if DarkRP and DarkRP.notify then
-            DarkRP.notify(LocalPlayer(), 0, 3, "HUD " .. (val and "Activé" or "Désactivé") .. ".")
+            DarkRP.notify(LocalPlayer(), 0, 3, "HUD " .. (val and "ON" or "OFF") .. ".")
         end
     end)
     
-    -- Theme Selection Settings Section
-    self:AddCategoryTitle("Personnalisation Visuelle")
+    self:AddCategoryTitle(OPIUM_UI:Lang("settings_theme"))
     
     local currentTheme = GetConVar("opium_theme"):GetString()
-    self:AddThemeSelector("Thème du Menu", "Choisissez l'ambiance visuelle de votre interface.", currentTheme)
+    self:AddThemeSelector(OPIUM_UI:Lang("settings_theme_label"), OPIUM_UI:Lang("settings_theme_desc"), currentTheme)
     
-    -- Font Selection Section
-    self:AddCategoryTitle("Police d'écriture")
+    self:AddCategoryTitle(OPIUM_UI:Lang("settings_font"))
     self:AddFontSelector()
     
-    -- Admin Section (only for admins)
     local ply = LocalPlayer()
     if IsValid(ply) and (ply:IsSuperAdmin() or ply:IsAdmin()) then
-        self:AddCategoryTitle("Administration")
+        self:AddCategoryTitle(OPIUM_UI:Lang("settings_admin"))
         
         local adminBtn = vgui.Create("DButton", self.Scroll)
         adminBtn:Dock(TOP)
@@ -67,14 +54,13 @@ function PANEL:Init()
             surface.SetDrawColor(T.Danger.r, T.Danger.g, T.Danger.b, 40 + hf * 120)
             surface.DrawOutlinedRect(0, 0, w, h, 1)
             
-            -- Left icon bar
             draw.RoundedBoxEx(6, 0, 0, 6, h, ColorAlpha(T.Danger, 150 + hf * 105), true, false, true, false)
             
-            T:DrawTextShadow("⚙ Ouvrir le panneau d'administration", "OpiumUI_Body", 20, h/2, ColorAlpha(T.Danger, 180 + hf * 75), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            T:DrawTextShadow(OPIUM_UI:Lang("settings_admin_btn"), "OpiumUI_Body", 20, h/2, ColorAlpha(T.Danger, 180 + hf * 75), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
         adminBtn.DoClick = function()
             surface.PlaySound("button_click_opium.wav")
-            -- Create admin panel as popup
+            
             if IsValid(OPIUM_UI.AdminPopup) then
                 OPIUM_UI.AdminPopup:Remove()
             end
@@ -90,27 +76,22 @@ function PANEL:Init()
                 local T = OPIUM_UI.Theme
                 local time = CurTime()
 
-                -- Base
                 draw.RoundedBox(0, 0, 0, w, h, Color(T.Background.r, T.Background.g, T.Background.b, 252))
 
-                -- Gradient overlay (left to right, accent tinted)
                 local gradMat = Material("gui/gradient")
                 surface.SetMaterial(gradMat)
                 surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 8)
                 surface.DrawTexturedRect(0, 0, w, h)
 
-                -- Top glass
                 draw.RoundedBoxEx(0, 0, 0, w, h * 0.20,
                     Color(T.Surface.r, T.Surface.g, T.Surface.b, 20), true, true, false, false)
 
-                -- Subtle animated pattern dots in background
                 for i = 1, 12 do
                     local px = (math.sin(time * 0.3 + i * 1.7) * 0.5 + 0.5) * w
                     local py = (math.cos(time * 0.2 + i * 2.3) * 0.5 + 0.5) * h
                     draw.RoundedBox(1, px, py, 2, 2, Color(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 8))
                 end
 
-                -- Corner accent bars
                 local bl = 30
                 surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 40)
                 surface.DrawRect(0, 0, bl, 1) surface.DrawRect(0, 0, 1, bl)
@@ -118,14 +99,12 @@ function PANEL:Init()
                 surface.DrawRect(0, h - 1, bl, 1) surface.DrawRect(0, h - bl, 1, bl)
                 surface.DrawRect(w - bl, h - 1, bl, 1) surface.DrawRect(w - 1, h - bl, 1, bl)
 
-                -- Border
                 surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, 25)
                 surface.DrawOutlinedRect(0, 0, w, h, 1)
 
-                T:DrawTextShadow("ADMINISTRATION", "OpiumUI_Header", w/2, 30, T.AccentGold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+                T:DrawTextShadow(OPIUM_UI:Lang("settings_admin_popup") or "ADMINISTRATION", "OpiumUI_Header", w/2, 30, T.AccentGold, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
             
-            -- Hide main menu while admin panel is open
             if IsValid(OPIUM_UI.Menu) then
                 OPIUM_UI.Menu:SetVisible(false)
             end
@@ -143,7 +122,6 @@ function PANEL:Init()
                 end
             end
             
-            -- Custom close button
             local closeBtn = vgui.Create("DButton", popup)
             closeBtn:SetSize(32, 32)
             closeBtn:SetPos(popup:GetWide() - 42, 8)
@@ -221,7 +199,6 @@ function PANEL:AddToggleOption(title, desc, defaultVal, onChange)
     descLbl:Dock(TOP)
     descLbl:SetTall(20)
 
-    -- Custom Toggle Checkbox
     local toggleBtn = vgui.Create("DButton", container)
     toggleBtn:Dock(RIGHT)
     toggleBtn:SetWide(60)
@@ -237,7 +214,6 @@ function PANEL:AddToggleOption(title, desc, defaultVal, onChange)
     toggleBtn.Paint = function(pnl, w, h)
         pnl.AnimFrac = OPIUM_UI.Anim:SmoothLerp(pnl.AnimFrac, pnl.IsOn and 1 or 0, 15)
         
-        -- Background track (Anti-aliased)
         local trackCol = self.T:LerpColor(pnl.AnimFrac, Color(30, 20, 30), self.T.Accent)
         local rad = h / 2
         OPIUM_UI.Draw:Circle(rad, rad, rad, trackCol, 32)
@@ -245,7 +221,6 @@ function PANEL:AddToggleOption(title, desc, defaultVal, onChange)
         surface.SetDrawColor(trackCol)
         surface.DrawRect(rad, 0, w - rad * 2, h)
 
-        -- Knob (Anti-aliased)
         local knobM = 4
         local knobS = h - knobM * 2
         local knobR = knobS / 2
@@ -257,7 +232,7 @@ end
 function PANEL:AddThemeSelector(title, desc, defaultVal)
     local container = vgui.Create("DPanel", self.Scroll)
     container:Dock(TOP)
-    container:SetTall(90) -- Taller to fit the buttons below text
+    container:SetTall(90) 
     container:DockMargin(0, 0, 0, 10)
     container.Paint = function(pnl, w, h)
         draw.RoundedBox(6, 0, 0, w, h, Color(15, 12, 25, 180))
@@ -289,8 +264,8 @@ function PANEL:AddThemeSelector(title, desc, defaultVal)
     btnLayout.Paint = function() end
     
     local themes = {
-        { id = "default", name = "Classique (Sombre/Violet)", color = Color(88, 28, 135) },
-        { id = "tokyopop", name = "Tokyo Pop Art (Multicolore)", color = Color(29, 78, 216) }
+        { id = "default", name = OPIUM_UI:Lang("theme_default") or "Classic (Dark/Purple)", color = Color(88, 28, 135) },
+        { id = "tokyopop", name = OPIUM_UI:Lang("theme_tokyopop") or "Tokyo Pop Art (Multicolor)", color = Color(29, 78, 216) }
     }
     
     for i, theme in ipairs(themes) do
@@ -309,7 +284,6 @@ function PANEL:AddThemeSelector(title, desc, defaultVal)
             local bgCol = isSelected and self.T.SurfaceLight or self.T.Surface
             draw.RoundedBox(4, 0, 0, w, h, bgCol)
             
-            -- Color indicator stripe
             draw.RoundedBoxEx(4, 0, 0, 8, h, theme.color, true, false, true, false)
             
             local txtCol = isSelected and self.T.AccentGold or self.T.Text
@@ -329,7 +303,7 @@ function PANEL:AddThemeSelector(title, desc, defaultVal)
             surface.PlaySound("button_click_opium.wav")
             RunConsoleCommand("opium_theme", pnl.ThemeID)
             if DarkRP and DarkRP.notify then
-                DarkRP.notify(LocalPlayer(), 0, 3, "Thème appliqué !")
+                DarkRP.notify(LocalPlayer(), 0, 3, OPIUM_UI:Lang("settings_theme_applied") or "Theme applied!")
             end
         end
     end
@@ -337,7 +311,7 @@ end
 
 function PANEL:AddFontSelector()
     local descLbl = vgui.Create("DLabel", self.Scroll)
-    descLbl:SetText("Choisissez la police utilisée dans tout le menu.")
+    descLbl:SetText(OPIUM_UI:Lang("settings_font_desc"))
     descLbl:SetFont("OpiumUI_Small")
     descLbl:SetTextColor(self.T.TextDim)
     descLbl:Dock(TOP)
@@ -348,7 +322,7 @@ function PANEL:AddFontSelector()
     local currentFont = GetConVar("opium_font"):GetString()
     
     for _, fontInfo in ipairs(catalog) do
-        -- Create a preview font for this specific card
+        
         local previewFontName = "_OpiumPreview_" .. string.gsub(fontInfo.id, " ", "_")
         surface.CreateFont(previewFontName, {
             font      = fontInfo.id,
@@ -376,15 +350,12 @@ function PANEL:AddFontSelector()
             
             local isSelected = GetConVar("opium_font"):GetString() == btn.FontID
             
-            -- Background
             local bgAlpha = isSelected and 220 or (160 + hf * 60)
             draw.RoundedBox(6, 0, 0, w, h, Color(15, 10, 28, bgAlpha))
             
-            -- Left accent bar
             local accentCol = isSelected and T.AccentGold or T:LerpColor(hf, T.Surface, T.Accent)
             draw.RoundedBoxEx(6, 0, 0, 5, h, accentCol, true, false, true, false)
             
-            -- Border
             if isSelected then
                 surface.SetDrawColor(T.AccentGold.r, T.AccentGold.g, T.AccentGold.b, 180)
                 surface.DrawOutlinedRect(0, 0, w, h, 1)
@@ -393,17 +364,13 @@ function PANEL:AddFontSelector()
                 surface.DrawOutlinedRect(0, 0, w, h, 1)
             end
             
-            -- Font name
             local nameCol = isSelected and T.AccentGold or T:LerpColor(hf, T.Text, T.AccentGold)
-            draw.SimpleText(btn.FontName, "OpiumUI_Small", 18, 14, nameCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText(OPIUM_UI:Lang(btn.FontName) or btn.FontName, "OpiumUI_Small", 18, 14, nameCol, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
             
-            -- Description
-            draw.SimpleText(btn.FontDesc, "OpiumUI_Small", 18, 36, T.TextDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
+            draw.SimpleText(OPIUM_UI:Lang(btn.FontDesc) or btn.FontDesc, "OpiumUI_Small", 18, 36, T.TextDim, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP)
             
-            -- Live preview text (rendered in the actual font)
-            draw.SimpleText("Aperçu : Opium's UI", "OpiumUI_Small", w - 15, h/1.7, ColorAlpha(T.Text, 150 + hf * 105), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(OPIUM_UI:Lang("settings_font_preview") or "Preview: Opium's UI", "OpiumUI_Small", w - 15, h/1.7, ColorAlpha(T.Text, 150 + hf * 105), TEXT_ALIGN_RIGHT, TEXT_ALIGN_CENTER)
             
-            -- Checkmark for selected
             if isSelected then
                 draw.SimpleText("✓", "OpiumUI_Small", w - 5, 1, T.AccentGold, TEXT_ALIGN_RIGHT, TEXT_ALIGN_TOP)
             end
@@ -417,11 +384,8 @@ function PANEL:AddFontSelector()
 end
 
 function PANEL:Paint(w, h)
-    -- Transparent
+    
 end
 
 vgui.Register("OpiumUI_SettingsPanel", PANEL, "DPanel")
-
-
-
-
+

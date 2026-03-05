@@ -1,15 +1,9 @@
---[[
-    Opium's UI - Cosmetics Selection Panel
-    Bodygroups, skins, and accessories customization
-]]
-
 local PANEL = {}
 
 function PANEL:Init()
     self.T = OPIUM_UI.Theme
     self.ModelPanelRef = nil
 
-    -- Section title
     self.Title = vgui.Create("DLabel", self)
     self.Title:SetText(OPIUM_UI:Lang("char_cosmetics"))
     self.Title:SetFont("OpiumUI_SubHeader")
@@ -18,16 +12,13 @@ function PANEL:Init()
     self.Title:DockMargin(0, 0, 0, 10)
     self.Title:SetTall(25)
 
-    -- Scrollable options list
     self.Scroll = vgui.Create("OpiumUI_ScrollPanel", self)
     self.Scroll:Dock(FILL)
 
-    -- Options container
     self.OptionsList = vgui.Create("DListLayout", self.Scroll)
     self.OptionsList:Dock(FILL)
     self.OptionsList:DockMargin(0, 0, 0, 0)
 
-    -- Buttons at the bottom
     self.BtnArea = vgui.Create("DPanel", self)
     self.BtnArea:Dock(BOTTOM)
     self.BtnArea:SetTall(50)
@@ -46,30 +37,26 @@ function PANEL:Init()
         local hf = pnl.HoverFrac
         local pf = 0
 
-        -- ── Glass card base ──
         draw.RoundedBox(6, 0, 0, w, h, Color(T.Background.r + 8, T.Background.g + 5, T.Background.b + 12, 210 + hf * 40))
         
-        -- Inner light layer (top half, gives glass feel)
         draw.RoundedBoxEx(6, 0, 0, w, h * 0.45,
             Color(T.Surface.r, T.Surface.g, T.Surface.b, 30 + hf * 20), true, true, false, false)
 
-        -- ── Animated accent underline (Success color for Apply) ──
         local lineW = w * (0.3 + hf * 0.5)
         local lineX = (w - lineW) / 2
         draw.RoundedBox(1, lineX, h - 2, lineW, 2,
             ColorAlpha(T.Success, 60 + hf * 180))
-        -- Glow under the line
+        
         if hf > 0.05 then
             draw.RoundedBox(2, lineX - 2, h - 4, lineW + 4, 4,
                 ColorAlpha(T.Success, hf * 20))
         end
 
-        -- ── Border ──
         surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, 18 + hf * 40)
         surface.DrawOutlinedRect(0, 0, w, h, 1)
 
         local labelCol = T:LerpColor(hf, T.TextDim, Color(255, 255, 255))
-        draw.SimpleText("APPLIQUER", "OpiumUI_Small", w/2, h/2 - 1, labelCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(OPIUM_UI:Lang("char_apply"), "OpiumUI_Small", w/2, h/2 - 1, labelCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     self.ApplyBtn.DoClick = function() self:ApplyChanges() end
 
@@ -84,30 +71,26 @@ function PANEL:Init()
         pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsHovered() and 1 or 0, 15)
         local hf = pnl.HoverFrac
 
-        -- ── Glass card base ──
         draw.RoundedBox(6, 0, 0, w, h, Color(T.Background.r + 8, T.Background.g + 5, T.Background.b + 12, 210 + hf * 40))
         
-        -- Inner light layer (top half, gives glass feel)
         draw.RoundedBoxEx(6, 0, 0, w, h * 0.45,
             Color(T.Surface.r, T.Surface.g, T.Surface.b, 30 + hf * 20), true, true, false, false)
 
-        -- ── Animated accent underline (Danger color for Reset) ──
         local lineW = w * (0.3 + hf * 0.5)
         local lineX = (w - lineW) / 2
         draw.RoundedBox(1, lineX, h - 2, lineW, 2,
             ColorAlpha(T.Danger, 60 + hf * 180))
-        -- Glow under the line
+        
         if hf > 0.05 then
             draw.RoundedBox(2, lineX - 2, h - 4, lineW + 4, 4,
                 ColorAlpha(T.Danger, hf * 20))
         end
 
-        -- ── Border ──
         surface.SetDrawColor(T.Accent.r, T.Accent.g, T.Accent.b, 18 + hf * 40)
         surface.DrawOutlinedRect(0, 0, w, h, 1)
 
         local labelCol = T:LerpColor(hf, T.TextDim, Color(255, 255, 255))
-        draw.SimpleText("RÉINITIALISER", "OpiumUI_Small", w/2, h/2 - 1, labelCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+        draw.SimpleText(OPIUM_UI:Lang("char_reset"), "OpiumUI_Small", w/2, h/2 - 1, labelCol, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
     end
     self.ResetBtn.DoClick = function() self:ResetChanges() end
 end
@@ -125,13 +108,11 @@ function PANEL:PopulateOptions()
     local ent = self.ModelPanelRef:GetEntity()
     if not IsValid(ent) then return end
 
-    -- Skin selector
     local skinCount = ent:SkinCount()
     if skinCount and skinCount > 1 then
         self:AddSkinSelector(skinCount)
     end
 
-    -- Bodygroup selectors
     local bgCount = ent:GetNumBodyGroups()
     for i = 0, bgCount - 1 do
         local bgName = ent:GetBodygroupName(i)
@@ -144,7 +125,7 @@ function PANEL:PopulateOptions()
 
     if skinCount <= 1 and bgCount <= 1 then
         local noOptions = vgui.Create("DLabel", self.OptionsList)
-        noOptions:SetText("Aucune option disponible pour ce modèle")
+        noOptions:SetText(OPIUM_UI:Lang("char_no_options"))
         noOptions:SetFont("OpiumUI_Body")
         noOptions:SetTextColor(self.T.TextDim)
         noOptions:SetTall(40)
@@ -167,7 +148,7 @@ function PANEL:AddSkinSelector(skinCount)
 
     local valLabel = vgui.Create("DLabel", container)
     valLabel:Dock(RIGHT)
-    valLabel:SetWide(60) -- Wider to prevent 3 dots clipping
+    valLabel:SetWide(60) 
     valLabel:SetText(currentBg .. " / " .. bgMax)
     valLabel:SetFont("OpiumUI_Body")
     valLabel:SetTextColor(self.T.AccentGold)
@@ -190,7 +171,7 @@ function PANEL:AddSkinSelector(skinCount)
                 local ent = self.ModelPanelRef:GetEntity()
                 if IsValid(ent) then ent:SetSkin(currentBg) end
             end
-            -- Removed sound to prevent spam
+            
         end
     end
 
@@ -199,25 +180,21 @@ function PANEL:AddSkinSelector(skinCount)
         local trackH = 6
         local trackY = h / 2 - trackH / 2
         
-        -- Background Track
         draw:Circle(trackH/2, trackY + trackH/2, trackH/2, Color(10, 8, 15, 200), 16)
         draw:Circle(w - trackH/2, trackY + trackH/2, trackH/2, Color(10, 8, 15, 200), 16)
         surface.SetDrawColor(10, 8, 15, 200)
         surface.DrawRect(trackH/2, trackY, w - trackH, trackH)
 
-        -- Determine Handle Position (Visually fluid)
         local displayFrac = isDragging and visualFrac or (bgMax > 0 and (currentBg / bgMax) or 0)
         local handleSpace = w - trackH
         local handleX = trackH/2 + displayFrac * handleSpace
 
-        -- Active Track (Filled)
         if displayFrac > 0 then
             draw:Circle(trackH/2, trackY + trackH/2, trackH/2, self.T.AccentGold, 16)
             surface.SetDrawColor(self.T.AccentGold)
             surface.DrawRect(trackH/2, trackY, handleX - trackH/2, trackH)
         end
 
-        -- Handle (Knob)
         local knobR = 6
         local knobCol = (isDragging or pnl:IsHovered()) and color_white or self.T.Text
         draw:Circle(handleX, h / 2, knobR, knobCol, 24)
@@ -238,7 +215,7 @@ function PANEL:AddSkinSelector(skinCount)
         if btn == MOUSE_LEFT then
             isDragging = false
             pnl:MouseCapture(false)
-            -- Snap visual fraction back to exact integer value
+            
             visualFrac = bgMax > 0 and (currentBg / bgMax) or 0
         end
     end
@@ -264,7 +241,7 @@ function PANEL:AddBodygroupSelector(bgIndex, bgName, bgMax)
 
     local valLabel = vgui.Create("DLabel", container)
     valLabel:Dock(RIGHT)
-    valLabel:SetWide(60) -- Wider to prevent 3 dots clipping
+    valLabel:SetWide(60) 
     valLabel:SetText(currentBg .. " / " .. bgMax)
     valLabel:SetFont("OpiumUI_Body")
     valLabel:SetTextColor(self.T.AccentGold)
@@ -287,7 +264,7 @@ function PANEL:AddBodygroupSelector(bgIndex, bgName, bgMax)
                 local ent = self.ModelPanelRef:GetEntity()
                 if IsValid(ent) then ent:SetBodygroup(bgIndex, currentBg) end
             end
-            -- Removed sound to prevent spam
+            
         end
     end
 
@@ -296,25 +273,21 @@ function PANEL:AddBodygroupSelector(bgIndex, bgName, bgMax)
         local trackH = 6
         local trackY = h / 2 - trackH / 2
         
-        -- Background Track
         draw:Circle(trackH/2, trackY + trackH/2, trackH/2, Color(10, 8, 15, 200), 16)
         draw:Circle(w - trackH/2, trackY + trackH/2, trackH/2, Color(10, 8, 15, 200), 16)
         surface.SetDrawColor(10, 8, 15, 200)
         surface.DrawRect(trackH/2, trackY, w - trackH, trackH)
 
-        -- Determine Handle Position (Visually fluid)
         local displayFrac = isDragging and visualFrac or (bgMax > 0 and (currentBg / bgMax) or 0)
         local handleSpace = w - trackH
         local handleX = trackH/2 + displayFrac * handleSpace
 
-        -- Active Track (Filled)
         if displayFrac > 0 then
             draw:Circle(trackH/2, trackY + trackH/2, trackH/2, self.T.AccentGold, 16)
             surface.SetDrawColor(self.T.AccentGold)
             surface.DrawRect(trackH/2, trackY, handleX - trackH/2, trackH)
         end
 
-        -- Handle (Knob)
         local knobR = 6
         local knobCol = (isDragging or pnl:IsHovered()) and color_white or self.T.Text
         draw:Circle(handleX, h / 2, knobR, knobCol, 24)
@@ -335,7 +308,7 @@ function PANEL:AddBodygroupSelector(bgIndex, bgName, bgMax)
         if btn == MOUSE_LEFT then
             isDragging = false
             pnl:MouseCapture(false)
-            -- Snap visual fraction back to exact integer value
+            
             visualFrac = bgMax > 0 and (currentBg / bgMax) or 0
         end
     end
@@ -358,7 +331,6 @@ function PANEL:CreateOptionContainer(label)
         pnl.HoverFrac = OPIUM_UI.Anim:SmoothLerp(pnl.HoverFrac, pnl:IsChildHovered() and 1 or 0, 12)
         local hf = pnl.HoverFrac
         
-        -- Angled Shard Background
         local skew = 10
         local poly = {
             { x = skew, y = 0 },
@@ -372,7 +344,6 @@ function PANEL:CreateOptionContainer(label)
         surface.SetDrawColor(bgDark)
         surface.DrawPoly(poly)
         
-        -- Left glowing accent
         surface.SetDrawColor(self.T.Accent.r, self.T.Accent.g, self.T.Accent.b, 100 + hf * 155)
         surface.DrawLine(poly[1].x, poly[1].y, poly[4].x, poly[4].y)
         surface.DrawLine(poly[1].x+1, poly[1].y, poly[4].x+1, poly[4].y)
@@ -402,7 +373,6 @@ function PANEL:ApplyChanges()
     local currentSkin = ent:GetSkin() or 0
     local bgCount = ent:GetNumBodyGroups()
     
-    -- Count how many bodygroups we are actually sending
     local validBgs = {}
     for i = 0, bgCount - 1 do
         local val = ent:GetBodygroup(i)
@@ -422,7 +392,6 @@ function PANEL:ApplyChanges()
 
     surface.PlaySound("button_click_opium.wav")
     
-    -- Notification
     if DarkRP and DarkRP.notify then
         DarkRP.notify(LocalPlayer(), 0, 3, "Cosmétiques appliqués avec succès.")
     else
@@ -445,11 +414,8 @@ function PANEL:ResetChanges()
 end
 
 function PANEL:Paint(w, h)
-    -- Transparent
+    
 end
 
 vgui.Register("OpiumUI_Cosmetics", PANEL, "DPanel")
-
-
-
-
+

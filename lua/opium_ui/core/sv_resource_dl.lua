@@ -1,14 +1,7 @@
---[[
-    Opium's UI - Resource Downloader
-    Automatically adds all custom materials and fonts to the FastDL
-]]
-
 if not SERVER then return end
 
--- Add Fonts
 resource.AddFile("resource/fonts/poppins.ttf")
 
--- Helper to recursively add materials
 local function AddMaterialsRecursive(dir)
     local files, subdirs = file.Find(dir .. "/*", "GAME")
     
@@ -23,14 +16,9 @@ local function AddMaterialsRecursive(dir)
     end
 end
 
--- Start adding from our material directory
 AddMaterialsRecursive("materials/opium_ui")
 
--- Explicit adds for critical files that may be missed by recursive scan
 resource.AddFile("materials/opium_ui/trade/bg_pink_trade.png")
 
 print("[Opium's UI] Auto-added resources to FastDL queue!")
-
-
-
-
+

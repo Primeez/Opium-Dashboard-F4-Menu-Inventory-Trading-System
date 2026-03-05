@@ -1,18 +1,8 @@
---[[
-    Opium's UI - Advanced Drawing Helpers
-    Stencils, DrawPoly circles, gradients, diamonds, hexagons, glow effects
-    All techniques are 32/64-bit compatible
-]]
-
 OPIUM_UI.Draw = {}
 
 local D = OPIUM_UI.Draw
 
--------------------------------------------------
--- STENCIL: Rounded Rectangle Mask
--- Everything drawn between BeginStencil and EndStencil
--- will be clipped to a rounded rectangle
--------------------------------------------------
+local _glowSpriteMat = Material("sprites/light_glow02_add", "smooth")
 
 function D:BeginStencil(radius, x, y, w, h)
     render.ClearStencil()
@@ -27,10 +17,8 @@ function D:BeginStencil(radius, x, y, w, h)
     render.SetStencilFailOperation(STENCILOPERATION_KEEP)
     render.SetStencilZFailOperation(STENCILOPERATION_KEEP)
 
-    -- Draw the mask shape (rounded box)
     draw.RoundedBox(radius, x, y, w, h, color_white)
 
-    -- Now only draw where the mask was placed
     render.SetStencilCompareFunction(STENCILCOMPARISONFUNCTION_EQUAL)
     render.SetStencilPassOperation(STENCILOPERATION_KEEP)
 end
@@ -38,10 +26,6 @@ end
 function D:EndStencil()
     render.SetStencilEnable(false)
 end
-
--------------------------------------------------
--- CIRCLE via DrawPoly
--------------------------------------------------
 
 function D:Circle(cx, cy, radius, color, segments)
     segments = segments or 32
@@ -60,7 +44,6 @@ function D:Circle(cx, cy, radius, color, segments)
     surface.DrawPoly(poly)
 end
 
---- Draw a circle outline (ring) using DrawPoly segments
 function D:CircleOutline(cx, cy, radius, color, thickness, segments)
     segments = segments or 48
     thickness = thickness or 2
@@ -81,10 +64,6 @@ function D:CircleOutline(cx, cy, radius, color, thickness, segments)
         surface.DrawPoly(poly)
     end
 end
-
--------------------------------------------------
--- ARC (partial ring)
--------------------------------------------------
 
 function D:Arc(cx, cy, radius, thickness, startAngle, endAngle, color, segments)
     segments = segments or 32
@@ -107,45 +86,47 @@ function D:Arc(cx, cy, radius, thickness, startAngle, endAngle, color, segments)
     end
 end
 
--------------------------------------------------
--- GRADIENTS
--------------------------------------------------
-
 function D:GradientV(x, y, w, h, colTop, colBot)
-    for row = 0, h - 1 do
-        local frac = row / math.max(h - 1, 1)
-        local r = Lerp(frac, colTop.r, colBot.r)
-        local g = Lerp(frac, colTop.g, colBot.g)
-        local b = Lerp(frac, colTop.b, colBot.b)
-        local a = Lerp(frac, colTop.a or 255, colBot.a or 255)
-        surface.SetDrawColor(r, g, b, a)
-        surface.DrawRect(x, y + row, w, 1)
+    local steps = 16
+    local stepH = math.ceil(h / steps)
+    local topA = colTop.a or 255
+    local botA = colBot.a or 255
+    for i = 0, steps - 1 do
+        local frac = i / steps
+        surface.SetDrawColor(
+            Lerp(frac, colTop.r, colBot.r),
+            Lerp(frac, colTop.g, colBot.g),
+            Lerp(frac, colTop.b, colBot.b),
+            Lerp(frac, topA, botA)
+        )
+        surface.DrawRect(x, y + i * stepH, w, stepH)
     end
 end
 
 function D:GradientH(x, y, w, h, colLeft, colRight)
-    for col = 0, w - 1 do
-        local frac = col / math.max(w - 1, 1)
-        local r = Lerp(frac, colLeft.r, colRight.r)
-        local g = Lerp(frac, colLeft.g, colRight.g)
-        local b = Lerp(frac, colLeft.b, colRight.b)
-        local a = Lerp(frac, colLeft.a or 255, colRight.a or 255)
-        surface.SetDrawColor(r, g, b, a)
-        surface.DrawRect(x + col, y, 1, h)
+    local steps = 16
+    local stepW = math.ceil(w / steps)
+    local leftA = colLeft.a or 255
+    local rightA = colRight.a or 255
+    for i = 0, steps - 1 do
+        local frac = i / steps
+        surface.SetDrawColor(
+            Lerp(frac, colLeft.r, colRight.r),
+            Lerp(frac, colLeft.g, colRight.g),
+            Lerp(frac, colLeft.b, colRight.b),
+            Lerp(frac, leftA, rightA)
+        )
+        surface.DrawRect(x + i * stepW, y, stepW, h)
     end
 end
-
--------------------------------------------------
--- DIAMOND (Rhombus) — JJK Geometric Motif
--------------------------------------------------
 
 function D:Diamond(cx, cy, sizeX, sizeY, color)
     sizeY = sizeY or sizeX
     local poly = {
-        { x = cx,          y = cy - sizeY },   -- top
-        { x = cx + sizeX,  y = cy },            -- right
-        { x = cx,          y = cy + sizeY },    -- bottom
-        { x = cx - sizeX,  y = cy },            -- left
+        { x = cx,          y = cy - sizeY },   
+        { x = cx + sizeX,  y = cy },            
+        { x = cx,          y = cy + sizeY },    
+        { x = cx - sizeX,  y = cy },            
     }
 
     draw.NoTexture()
@@ -174,10 +155,6 @@ function D:DiamondOutline(cx, cy, sizeX, sizeY, color, thickness)
     end
 end
 
--------------------------------------------------
--- HEXAGONAL GRID PATTERN — Domain Expansion
--------------------------------------------------
-
 function D:HexPattern(x, y, w, h, hexSize, color, fadeMargin)
     hexSize = hexSize or 20
     fadeMargin = fadeMargin or 80
@@ -192,7 +169,6 @@ function D:HexPattern(x, y, w, h, hexSize, color, fadeMargin)
             local cx = x + col * hexW + (row % 2 == 1 and hexW / 2 or 0)
             local cy = y + row * hexH * 0.75
 
-            -- Edge fade
             local fadeX = math.min((cx - x) / fadeMargin, (x + w - cx) / fadeMargin, 1)
             local fadeY = math.min((cy - y) / fadeMargin, (y + h - cy) / fadeMargin, 1)
             local fade = math.max(fadeX * fadeY, 0)
@@ -225,10 +201,6 @@ function D:HexOutline(cx, cy, size, color, thickness)
     end
 end
 
--------------------------------------------------
--- GLOW BORDER — Multi-layer Glow
--------------------------------------------------
-
 function D:GlowBorder(x, y, w, h, radius, color, layers, intensity)
     layers = layers or 4
     intensity = intensity or 1
@@ -238,23 +210,17 @@ function D:GlowBorder(x, y, w, h, radius, color, layers, intensity)
         local alpha = ((layers - i + 1) / layers) * 40 * intensity
         local col = ColorAlpha(color, alpha)
 
-        -- Top
         surface.SetDrawColor(col)
         surface.DrawRect(x + radius, y - expand, w - radius * 2, expand)
-        -- Bottom
+        
         surface.DrawRect(x + radius, y + h, w - radius * 2, expand)
-        -- Left
+        
         surface.DrawRect(x - expand, y + radius, expand, h - radius * 2)
-        -- Right
+        
         surface.DrawRect(x + w, y + radius, expand, h - radius * 2)
     end
 end
 
--------------------------------------------------
--- CURSED ENERGY PARTICLES
--------------------------------------------------
-
--- Pre-generate particle data (call once)
 function D:InitParticles(count)
     count = count or 15
     local particles = {}
@@ -266,30 +232,29 @@ function D:InitParticles(count)
             size = math.Rand(2, 6),
             offset = math.Rand(0, math.pi * 2),
             alpha = math.Rand(20, 60),
-            edge = math.random(1, 4),  -- 1=top, 2=right, 3=bottom, 4=left
+            edge = math.random(1, 4),  
         }
     end
 
     return particles
 end
 
---- Draw floating cursed energy particles along frame edges
 function D:DrawParticles(particles, x, y, w, h, color)
     local time = CurTime()
 
     for _, p in ipairs(particles) do
         local px, py
 
-        if p.edge == 1 then      -- top
+        if p.edge == 1 then      
             px = x + (math.sin(time * p.speedX + p.offset) * 0.5 + 0.5) * w
             py = y + math.sin(time * p.speedY + p.offset) * 20 + 15
-        elseif p.edge == 2 then   -- right
+        elseif p.edge == 2 then   
             px = x + w - math.sin(time * p.speedX + p.offset) * 20 - 15
             py = y + (math.sin(time * p.speedY + p.offset) * 0.5 + 0.5) * h
-        elseif p.edge == 3 then   -- bottom
+        elseif p.edge == 3 then   
             px = x + (math.cos(time * p.speedX + p.offset) * 0.5 + 0.5) * w
             py = y + h - math.sin(time * p.speedY + p.offset) * 20 - 15
-        else                      -- left
+        else                      
             px = x + math.sin(time * p.speedX + p.offset) * 20 + 15
             py = y + (math.cos(time * p.speedY + p.offset) * 0.5 + 0.5) * h
         end
@@ -297,25 +262,16 @@ function D:DrawParticles(particles, x, y, w, h, color)
         local pulseAlpha = p.alpha + math.sin(time * 2 + p.offset) * 15
         local col = ColorAlpha(color, pulseAlpha)
 
-        -- Glow halo
-        self:Circle(px, py, p.size * 2.5, ColorAlpha(color, pulseAlpha * 0.2), 12)
-        -- Core particle
-        self:Circle(px, py, p.size, col, 12)
+        surface.SetMaterial(_glowSpriteMat)
+        surface.SetDrawColor(col.r, col.g, col.b, pulseAlpha * 0.2)
+        local hSize = p.size * 5
+        surface.DrawTexturedRect(px - hSize/2, py - hSize/2, hSize, hSize)
+        
+        surface.SetDrawColor(col.r, col.g, col.b, pulseAlpha)
+        local cSize = p.size * 2
+        surface.DrawTexturedRect(px - cSize/2, py - cSize/2, cSize, cSize)
     end
 end
-
--------------------------------------------------
--- SHIMMER EFFECT — Diagonal moving bands
--- Draws multiple semi-transparent diagonal bars
--- sweeping across a rectangle from left to right.
--- 
--- x, y, w, h  = rectangle bounds
--- color        = band color (use low alpha, ~20-40)
--- speed        = scroll speed (default 0.8)
--- bandWidth    = width of each band (default 30)
--- bandSpacing  = gap between bands (default 60)
--- skew         = how slanted the bands are (default 0.5)
--------------------------------------------------
 
 function D:Shimmer(x, y, w, h, color, speed, bandWidth, bandSpacing, skew)
     speed = speed or 0.8
@@ -334,12 +290,10 @@ function D:Shimmer(x, y, w, h, color, speed, bandWidth, bandSpacing, skew)
     for i = -1, totalBands do
         local bandStart = i * (bandWidth + bandSpacing) + offset - cycle
         
-        -- Four corners of the diagonal parallelogram
         local x1 = x + bandStart
         local x2 = x + bandStart + bandWidth
         local skewOffset = h * skew
         
-        -- Clamp to visible area
         if x2 + skewOffset > x and x1 < x + w then
             local poly = {
                 { x = math.max(x1, x),              y = y },
@@ -354,19 +308,6 @@ function D:Shimmer(x, y, w, h, color, speed, bandWidth, bandSpacing, skew)
     end
 end
 
--------------------------------------------------
--- SWEEP LINE — Single bright diagonal line
--- A single glowing line that sweeps across,
--- useful for "scanning" or "activating" effects.
---
--- x, y, w, h  = rectangle bounds
--- color        = line color
--- speed        = sweep speed (default 1.2)
--- lineWidth    = width of the sweep (default 3)
--- glowWidth    = glow spread around the line (default 20)
--- skew         = diagonal angle (default 0.4)
--------------------------------------------------
-
 function D:SweepLine(x, y, w, h, color, speed, lineWidth, glowWidth, skew)
     speed = speed or 1.2
     lineWidth = lineWidth or 3
@@ -380,7 +321,6 @@ function D:SweepLine(x, y, w, h, color, speed, lineWidth, glowWidth, skew)
     
     draw.NoTexture()
     
-    -- Glow layers (wider, more transparent)
     for layer = 3, 1, -1 do
         local expand = layer * (glowWidth / 3)
         local alpha = (color.a or 40) * (1 - layer / 4)
@@ -401,7 +341,6 @@ function D:SweepLine(x, y, w, h, color, speed, lineWidth, glowWidth, skew)
         end
     end
     
-    -- Core bright line
     local lx1 = x + pos
     local lx2 = x + pos + lineWidth
     if lx2 + skewOffset > x and lx1 < x + w then
@@ -416,7 +355,4 @@ function D:SweepLine(x, y, w, h, color, speed, lineWidth, glowWidth, skew)
         surface.DrawPoly(poly)
     end
 end
-
-
-
-
+

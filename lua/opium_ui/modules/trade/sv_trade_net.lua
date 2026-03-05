@@ -1,7 +1,3 @@
---[[
-    Opium's UI - Trade System Networking
-]]
-
 if not SERVER then return end
 
 OPIUM_UI.TradeRateLimits = OPIUM_UI.TradeRateLimits or {}
@@ -238,7 +234,4 @@ hook.Add("PlayerDisconnected", "OpiumUI_TradeCleanup", function(ply)
         if string.StartWith(k, sid) then OPIUM_UI.TradeRateLimits[k] = nil end
     end
 end)
-
-
-
-
+
